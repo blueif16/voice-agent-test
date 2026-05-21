@@ -1,0 +1,13 @@
+# LiveKit Agents core + the plugins called out in the verified architecture doc.
+livekit-agents[silero,deepgram,fishaudio,turn-detector,google]>=1.5.9
+livekit-plugins-langchain>=1.5.9
+livekit-api>=1.0.0
+
+# LangGraph + LangChain core (graph nodes + checkpointer).
+langgraph>=0.6.0
+langchain-core>=0.3.0
+
+# Gemini 3.5 Flash (released 2026-05-19) via LangChain.
+langchain-google-genai>=2.1.0
+
+python-dotenv>=1.0.0
