@@ -1,16 +1,16 @@
-"""StateGraph wiring.
+"""Cableado del StateGraph.
 
-Pipeline per user turn:
+Pipeline por turno del usuario:
 
     START → route → generate → audit → END
 
-`route` is the isolated classifier (see `agent/router.py`); it owns all
-fuzzy interpretation (verification, objection, emotion, cease) and writes the
-decision into state. `generate` speaks. `audit` runs the post-hoc compliance
-regex check.
+`route` es el clasificador aislado (ver `agent/router.py`); se encarga de toda la
+interpretación difusa (verificación, objeción, emoción, cese) y escribe la
+decisión en el estado. `generate` habla. `audit` ejecuta la verificación
+regex de cumplimiento a posteriori.
 
-A `MemorySaver` checkpointer keyed on `thread_id` (the LiveKit room name)
-keeps `stage`, `identity_verified`, etc. from resetting between user turns.
+Un checkpointer `MemorySaver` con clave `thread_id` (el nombre de la sala de LiveKit)
+evita que `stage`, `identity_verified`, etc. se reinicien entre turnos del usuario.
 """
 
 from __future__ import annotations

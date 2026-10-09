@@ -5,38 +5,38 @@ type OrbMood = 'idle' | 'connecting' | 'listening' | 'agent' | 'user' | 'error';
 
 interface AmbientOrbProps {
   mood: OrbMood;
-  /** Last detected debtor emotion. Held across listening turns to read as memory. */
+  /** Última emoción detectada del deudor. Se mantiene entre turnos de escucha para dar sensación de memoria. */
   emotion?: Emotion | null;
 }
 
-// Emotion → palette bias. Kept low-saturation: the shift should be felt
-// in peripheral vision, never named outright by the operator.
+// Emoción → sesgo de paleta. Se mantiene de baja saturación: el cambio debe sentirse
+// en la visión periférica, nunca percibirse de forma explícita por el operador.
 const EMOTION_PALETTE: Record<Emotion, { a: string; b: string; c: string }> = {
-  neutral: { a: '#d8a3c2', b: '#a071b8', c: '#6b5c92' }, // default rose-aubergine
-  anxious: { a: '#c5a8de', b: '#8a78c0', c: '#5b6098' }, // cooler, drifts toward violet
-  confused: { a: '#dfb89c', b: '#b08a82', c: '#8a6b78' }, // warmer amber-mauve
-  angry:   { a: '#d893a8', b: '#a8557a', c: '#7a3a5a' }, // rose-deep, no actual red
+  neutral: { a: '#d8a3c2', b: '#a071b8', c: '#6b5c92' }, // rosa-berenjena por defecto
+  anxious: { a: '#c5a8de', b: '#8a78c0', c: '#5b6098' }, // más fría, tiende al violeta
+  confused: { a: '#dfb89c', b: '#b08a82', c: '#8a6b78' }, // ámbar-malva más cálido
+  angry:   { a: '#d893a8', b: '#a8557a', c: '#7a3a5a' }, // rosa profundo, sin rojo real
 };
 
 /**
- * Drifting pink/purple ambient light. Three layered, blurred radial blobs
- * float independently; "mood" raises the overall intensity (saturation
- * and scale) without changing the palette — except errors, which shift
- * to a warm rose-red.
+ * Luz ambiental rosa/púrpura a la deriva. Tres manchas radiales difuminadas y superpuestas
+ * flotan de forma independiente; el "mood" aumenta la intensidad general (saturación
+ * y escala) sin cambiar la paleta — salvo los errores, que pasan
+ * a un rojo rosado cálido.
  *
- * The orb sits behind everything else, full-bleed, pointer-events: none.
+ * El orbe queda detrás de todo lo demás, a sangre completa, con pointer-events: none.
  */
 export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
-  // Backdrop only — never compete with the centerpiece canvas orb.
-  // Intensity caps low; the visible pulse comes from the canvas, not the
-  // background bloom.
+  // Solo fondo — nunca debe competir con el orbe central del canvas.
+  // La intensidad se limita a valores bajos; el pulso visible proviene del canvas, no del
+  // resplandor de fondo.
   const intensity =
     mood === 'agent' ? 0.55 :
     mood === 'user' ? 0.48 :
     mood === 'listening' ? 0.42 :
     mood === 'connecting' ? 0.4 :
     mood === 'error' ? 0.5 :
-    0.32; // idle
+    0.32; // reposo
 
   const speed =
     mood === 'agent' ? '9s' :
@@ -45,12 +45,12 @@ export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
     mood === 'listening' ? '16s' :
     '22s';
 
-  // Duskier palette — pulled toward muted rose and aubergine, less candy.
-  // Outside of error, the palette is biased by the *last* detected emotion.
-  // During quiet listening the bias persists at full saturation (the
-  // intensity damping below makes it feel like a held breath rather than
-  // a re-cast). Active user-speaking inherits the same emotion tint so the
-  // chromatic dimension reads continuous between speak-and-pause.
+  // Paleta más crepuscular — inclinada hacia rosa apagado y berenjena, menos caramelo.
+  // Fuera de los errores, la paleta se sesga según la *última* emoción detectada.
+  // Durante la escucha tranquila el sesgo persiste a plena saturación (la
+  // atenuación de intensidad de abajo hace que se sienta como una respiración contenida y no como
+  // un nuevo tinte). Cuando el usuario habla se hereda el mismo tinte emocional para que la
+  // dimensión cromática se perciba continua entre el habla y la pausa.
   const emotionPalette = EMOTION_PALETTE[emotion ?? 'neutral'];
   const palette = mood === 'error'
     ? { a: '#d96788', b: '#a23652', c: '#7a3046' }
@@ -58,7 +58,7 @@ export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
 
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      {/* Big top-right cloud — the headline blob */}
+      {/* Nube grande superior derecha — la mancha principal */}
       <div
         className="absolute"
         style={{
@@ -75,7 +75,7 @@ export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
           willChange: 'transform, opacity',
         }}
       />
-      {/* Lower-left echo */}
+      {/* Eco inferior izquierdo */}
       <div
         className="absolute"
         style={{
@@ -93,7 +93,7 @@ export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
           willChange: 'transform, opacity',
         }}
       />
-      {/* Center accent — only visible when active */}
+      {/* Acento central — solo visible cuando está activo */}
       <div
         className="absolute"
         style={{
@@ -113,7 +113,7 @@ export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
         }}
       />
 
-      {/* Sheen highlight along the top — gives the page a glossy ceiling */}
+      {/* Destello a lo largo del borde superior — da a la página un techo brillante */}
       <div
         className="absolute inset-x-0 top-0 h-40 pointer-events-none"
         style={{
@@ -122,7 +122,7 @@ export default function AmbientOrb({ mood, emotion }: AmbientOrbProps) {
         }}
       />
 
-      {/* Grain */}
+      {/* Grano */}
       <div
         className="absolute inset-0 opacity-[0.07] mix-blend-overlay"
         style={{

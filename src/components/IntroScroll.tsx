@@ -2,14 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Cpu, GitGraph, ShieldCheck, Mic } from 'lucide-react';
 
 /**
- * Below-the-fold introduction. Uses IntersectionObserver to reveal blocks
- * as the reader scrolls down. Aims for an editorial, lightly-paced feel —
- * not a marketing page.
+ * Introducción bajo el pliegue. Usa IntersectionObserver para revelar bloques
+ * a medida que el lector se desplaza hacia abajo. Busca un tono editorial y pausado —
+ * no una página de marketing.
  */
 export default function IntroScroll() {
   return (
     <section className="relative w-full max-w-5xl mx-auto px-6 sm:px-10 py-24 sm:py-32 space-y-32">
-      {/* Lead */}
+      {/* Encabezado */}
       <Reveal>
         <div className="space-y-5">
           <span className="text-[10px] font-mono uppercase tracking-[0.28em] text-zinc-500">
@@ -27,7 +27,7 @@ export default function IntroScroll() {
         </div>
       </Reveal>
 
-      {/* Process split */}
+      {/* División del proceso */}
       <Reveal>
         <div className="grid md:grid-cols-2 gap-5">
           <ArchCard
@@ -49,7 +49,7 @@ export default function IntroScroll() {
         </div>
       </Reveal>
 
-      {/* Three steps */}
+      {/* Tres pasos */}
       <Reveal>
         <div className="space-y-8">
           <div>
@@ -83,7 +83,7 @@ export default function IntroScroll() {
         </div>
       </Reveal>
 
-      {/* Closing rule */}
+      {/* Regla de cierre */}
       <Reveal>
         <div className="glass-deep rounded-3xl px-8 sm:px-12 py-10 sm:py-14 space-y-5">
           <span className="text-[10px] font-mono uppercase tracking-[0.28em] text-zinc-500">
@@ -215,7 +215,7 @@ function Reveal({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Tiny visual cue that there's more below
+// Pequeña señal visual de que hay más contenido abajo
 export function ScrollCue() {
   return (
     <div className="text-center">

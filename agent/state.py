@@ -1,8 +1,8 @@
-"""Conversation state persisted by the LangGraph checkpointer per LiveKit room.
+"""Estado de la conversación persistido por el checkpointer de LangGraph por sala de LiveKit.
 
-Mirrors the design from the verified architecture doc Section 6: a `messages`
-field with the `add_messages` reducer for LangChain message history, plus
-business-state fields that the checkpointer carries across user turns.
+Refleja el diseño de la Sección 6 del documento de arquitectura verificado: un campo `messages`
+con el reducer `add_messages` para el historial de mensajes de LangChain, más
+campos de estado de negocio que el checkpointer conserva entre turnos del usuario.
 """
 
 from __future__ import annotations
@@ -61,10 +61,10 @@ class CallState(TypedDict, total=False):
     promised_amount: Optional[float]
     promised_date: Optional[str]
 
-    # Per-turn pipeline scratch space.
-    candidate: str            # last raw LLM utterance before compliance
+    # Espacio temporal del pipeline por turno.
+    candidate: str            # último enunciado crudo del LLM antes del cumplimiento
     compliance_flags: list[str]
-    compliance_feedback: str  # passed back to the generator on a rewrite
+    compliance_feedback: str  # se devuelve al generador en una reescritura
     rewrite_count: int
     must_handoff: bool
-    final: str                # post-compliance text that the LLMAdapter speaks
+    final: str                # texto posterior al cumplimiento que dice el LLMAdapter

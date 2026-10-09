@@ -5,20 +5,20 @@ interface AudioVisualizerProps {
   status: 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error';
   isAgentTalking: boolean;
   isUserTalking: boolean;
-  /** Last detected debtor emotion. Held across listening to feel like memory. */
+  /** Última emoción detectada del deudor. Se mantiene durante la escucha para dar sensación de memoria. */
   emotion?: Emotion | null;
 }
 
-// Per-emotion paint set. Used only for the user-talking and connected-listening
-// states (the agent has no emotion of its own; error has its own red palette).
+// Conjunto de colores por emoción. Se usa solo en los estados de usuario hablando y de escucha conectada
+// (el agente no tiene emoción propia; el error tiene su propia paleta roja).
 type Paint = {
-  ringRgb: string;          // "r, g, b" for rgba interpolation
-  userRing: string;         // solid hex for the user-talking ring stroke
+  ringRgb: string;          // "r, g, b" para interpolación rgba
+  userRing: string;         // hex sólido para el trazo del anillo cuando el usuario habla
   userGradHi: string;
   userGradLo: string;
   listenGradHi: string;
   listenGradLo: string;
-  listenRingRgb: string;    // "r, g, b" used for the listening ring/halo
+  listenRingRgb: string;    // "r, g, b" usado para el anillo/halo de escucha
 };
 
 const EMOTION_PAINTS: Record<Emotion, Paint> = {
@@ -61,9 +61,9 @@ const EMOTION_PAINTS: Record<Emotion, Paint> = {
 };
 
 /**
- * Siri-style organic orb rendered on canvas. The waveform amplitude and
- * inner glow shift with state. Palette is rose/magenta/violet to harmonise
- * with the ambient backdrop — never indigo or emerald.
+ * Orbe orgánico estilo Siri renderizado en canvas. La amplitud de la onda y
+ * el brillo interior cambian según el estado. La paleta es rosa/magenta/violeta para armonizar
+ * con el fondo ambiental — nunca índigo ni esmeralda.
  */
 export default function AudioVisualizer({
   status,
@@ -94,15 +94,15 @@ export default function AudioVisualizer({
       const cx = rect.width / 2;
       const cy = rect.height / 2;
 
-      // Base radius scales to canvas size so the orb feels generous.
+      // El radio base escala con el tamaño del canvas para que el orbe se sienta amplio.
       const minDim = Math.min(rect.width, rect.height);
       let baseRadius = minDim * 0.24;
       let amplitude = 0;
       let ringStroke = 'rgba(28, 24, 32, 0.18)';
       let ringRGBA = 'rgba(208, 76, 232, 0.0)';
-      // Idle gets a true zero-deform circle — no waveform, no shake,
-      // just a still pearl disc with one soft halo. Active states keep
-      // the waveform deformation.
+      // En reposo se muestra un círculo sin deformación — sin onda, sin temblor,
+      // solo un disco perlado quieto con un halo suave. Los estados activos mantienen
+      // la deformación de la onda.
       let deformPath = true;
       let drawHalo = false;
 
@@ -127,9 +127,9 @@ export default function AudioVisualizer({
         ringStroke = paint.userRing;
         ringRGBA = `rgba(${paint.ringRgb}, 0.14)`;
       } else if (status === 'connected') {
-        // Quiet listening — slow soft breath, no waveform shimmer.
-        // Ring colour reads from `paint.listenRingRgb` so the *last* emotion
-        // detected persists through the quiet moment as a held breath.
+        // Escucha tranquila — respiración lenta y suave, sin destello de onda.
+        // El color del anillo se lee de `paint.listenRingRgb` para que la *última* emoción
+        // detectada persista durante el momento de calma como una respiración contenida.
         amplitude = 0;
         baseRadius += Math.sin(phase * 0.5) * 1.2;
         ringStroke = `rgba(${paint.listenRingRgb}, 0.45)`;
@@ -137,11 +137,11 @@ export default function AudioVisualizer({
         deformPath = false;
         drawHalo = true;
       } else {
-        // Idle / disconnected — breathing pearl. Slow, noticeable scale
-        // pulse (~±4%) plus halo opacity pulse to read as a living, waiting
-        // object, not a static disc.
+        // Reposo / desconectado — perla que respira. Pulso de escala lento y perceptible
+        // (~±4%) más pulso de opacidad del halo para que se lea como un objeto vivo y a la espera,
+        // no un disco estático.
         amplitude = 0;
-        const breath = Math.sin(phase * 0.6); // slow
+        const breath = Math.sin(phase * 0.6); // lento
         baseRadius += breath * minDim * 0.018;
         const haloAlpha = 0.06 + (breath + 1) * 0.05; // 0.06 → 0.16
         const strokeAlpha = 0.28 + (breath + 1) * 0.06; // 0.28 → 0.40
@@ -153,7 +153,7 @@ export default function AudioVisualizer({
 
       phase += 0.07;
 
-      // Concentric soft rings — denser when active.
+      // Anillos suaves concéntricos — más densos cuando está activo.
       if (status === 'connected' || status === 'connecting' || status === 'error' || drawHalo) {
         const isIdle = status !== 'connected' && status !== 'connecting' && status !== 'error';
         const ringsCount = isAgentTalking
@@ -167,8 +167,8 @@ export default function AudioVisualizer({
           : 1;
         for (let i = 1; i <= ringsCount; i++) {
           ctx.beginPath();
-          // Idle: each ring pulses outward with a phase-shifted breath,
-          // creating a soft heartbeat that reads as "waiting, ready".
+          // Reposo: cada anillo pulsa hacia fuera con una respiración desfasada,
+          // creando un latido suave que se lee como "a la espera, listo".
           if (isIdle) {
             const t = (phase * 0.18 + i * 0.45) % 1.4;
             const expansion = t / 1.4; // 0 → 1
@@ -188,7 +188,7 @@ export default function AudioVisualizer({
         }
       }
 
-      // Main boundary — perfect circle when deformPath is false.
+      // Contorno principal — círculo perfecto cuando deformPath es false.
       ctx.beginPath();
       ctx.strokeStyle = ringStroke;
       ctx.lineWidth = deformPath ? 2 : 1.4;
@@ -213,7 +213,7 @@ export default function AudioVisualizer({
       }
       ctx.stroke();
 
-      // Soft gradient core fill — pearlescent, never flat.
+      // Relleno suave de degradado en el núcleo — nacarado, nunca plano.
       const grad = ctx.createRadialGradient(
         cx - baseRadius * 0.25,
         cy - baseRadius * 0.3,
@@ -240,7 +240,7 @@ export default function AudioVisualizer({
         grad.addColorStop(0, paint.listenGradHi);
         grad.addColorStop(1, paint.listenGradLo);
       } else {
-        // Idle — soft pearl: warm cream → faint rose → faint lavender shadow
+        // Reposo — perla suave: crema cálido → leve rosa → leve sombra lavanda
         grad.addColorStop(0, 'rgba(255, 250, 252, 0.95)');
         grad.addColorStop(0.55, 'rgba(245, 230, 240, 0.78)');
         grad.addColorStop(1, 'rgba(220, 205, 232, 0.52)');
@@ -250,7 +250,7 @@ export default function AudioVisualizer({
       ctx.arc(cx, cy, baseRadius - 1, 0, Math.PI * 2);
       ctx.fill();
 
-      // Tiny highlight cap (gloss).
+      // Pequeño destello superior (brillo).
       const highlight = ctx.createRadialGradient(
         cx - baseRadius * 0.35,
         cy - baseRadius * 0.45,

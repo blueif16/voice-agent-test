@@ -12,10 +12,10 @@ interface LogDrawerProps {
 }
 
 /**
- * Right-side glass drawer holding the full session log. Apple-Music-style
- * stack: the most recent utterance is large, earlier ones trail upward
- * scaled and faded. Auto-scrolls to the latest line as messages arrive.
- * Closes on ESC, on backdrop click, or via the close button.
+ * Panel lateral derecho de cristal con el registro completo de la sesión. Estilo Apple Music:
+ * la intervención más reciente es grande y las anteriores se apilan hacia arriba,
+ * reducidas y atenuadas. Se desplaza automáticamente a la última línea al llegar mensajes.
+ * Se cierra con ESC, al hacer clic en el fondo o con el botón de cierre.
  */
 export default function LogDrawer({
   open,
@@ -29,14 +29,14 @@ export default function LogDrawer({
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-scroll on new messages or when drawer opens
+  // Desplazamiento automático con nuevos mensajes o al abrir el panel
   useEffect(() => {
     if (open && listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [open, messages.length, isAgentTalking]);
 
-  // ESC to close
+  // ESC para cerrar
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -59,8 +59,8 @@ export default function LogDrawer({
 
   return (
     <>
-      {/* Click-outside catcher — restricted to the area between header and dock
-          so the top chips and bottom dock remain interactive while the card is open. */}
+      {/* Captador de clics externos — limitado al área entre la cabecera y el dock
+          para que los chips superiores y el dock inferior sigan siendo interactivos con la tarjeta abierta. */}
       <div
         onClick={onClose}
         className={`fixed left-0 right-0 top-[88px] bottom-[92px] z-40 transition-opacity duration-300 ${
@@ -69,8 +69,8 @@ export default function LogDrawer({
         style={{ background: 'transparent' }}
       />
 
-      {/* Floating card — clears the top header (88px) and the bottom dock (92px),
-          with breathing room on the right edge so it reads as a panel, not a wall. */}
+      {/* Tarjeta flotante — deja libres la cabecera superior (88px) y el dock inferior (92px),
+          con margen en el borde derecho para que se lea como un panel, no como un muro. */}
       <aside
         className={`fixed top-[88px] bottom-[92px] right-4 sm:right-6 z-50 w-[calc(100%-32px)] sm:w-[380px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           open
@@ -80,7 +80,7 @@ export default function LogDrawer({
         aria-hidden={!open}
       >
         <div className="glass-deep h-full flex flex-col rounded-3xl">
-          {/* Header */}
+          {/* Cabecera */}
           <div className="px-5 pt-5 pb-3 flex items-start justify-between">
             <div>
               <div className="text-[9px] font-mono uppercase tracking-[0.24em] text-zinc-500">
@@ -105,7 +105,7 @@ export default function LogDrawer({
             </button>
           </div>
 
-          {/* Scrollable stack */}
+          {/* Pila desplazable */}
           <div
             ref={listRef}
             className="flex-1 overflow-y-auto thin-scrollbar px-5 pb-4 space-y-4 scroll-smooth"
@@ -128,7 +128,7 @@ export default function LogDrawer({
             )}
           </div>
 
-          {/* Footer / dictation */}
+          {/* Pie / dictado */}
           {connected && (
             <form
               onSubmit={submit}

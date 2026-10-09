@@ -24,7 +24,7 @@ function stageIndex(s: CallStage): number {
   return -1;
 }
 
-// ── Stage chip with hover-expand ─────────────────────────────────────
+// ── Chip de etapa con expansión al pasar el cursor ─────────────────────────────────────
 
 const EMOTION_DOT: Record<Emotion, string> = {
   neutral: 'bg-zinc-400',
@@ -48,7 +48,7 @@ export function StageChip({ stage, signals }: { stage: CallStage; signals?: Sign
   return (
     <div className="group relative">
       <button className="gloss rounded-full pl-2 pr-3.5 py-1.5 flex items-center gap-2 text-[11px]">
-        {/* Mini dot strip */}
+        {/* Mini tira de puntos */}
         <span className="flex items-center gap-1 pl-1.5 pr-2 border-r border-zinc-300/40">
           {STAGES.map((_, i) => (
             <span
@@ -71,9 +71,9 @@ export function StageChip({ stage, signals }: { stage: CallStage; signals?: Sign
         </span>
       </button>
 
-      {/* Hover cascade — three floating cards unfurl downward.
-          Each card uses the same translate/opacity transition, but with a
-          staggered delay so they feel like the chip is "exhaling" its state. */}
+      {/* Cascada al pasar el cursor — tres tarjetas flotantes se despliegan hacia abajo.
+          Cada tarjeta usa la misma transición de translate/opacidad, pero con un
+          retraso escalonado para que parezca que el chip "exhala" su estado. */}
       <div className="absolute right-0 top-[calc(100%+8px)] w-[280px] pointer-events-none group-hover:pointer-events-auto space-y-2">
         <CascadeCard delay={0}>
           <PipelineCard idx={idx} />
@@ -90,8 +90,8 @@ export function StageChip({ stage, signals }: { stage: CallStage; signals?: Sign
 }
 
 function CascadeCard({ children, delay }: { children: React.ReactNode; delay: number }) {
-  // Hidden until parent .group:hover, then fades+slides into place.
-  // duration-300 + per-card delay → the three cards arrive in sequence.
+  // Oculto hasta que el padre .group:hover se activa; luego aparece y se desliza a su lugar.
+  // duration-300 + retraso por tarjeta → las tres tarjetas llegan en secuencia.
   return (
     <div
       className="opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 ease-out"
@@ -144,13 +144,13 @@ function DebtorReadCard({ signals }: { signals?: Signals }) {
   const objection = signals?.objection ?? null;
   const ceasing = signals?.cease_requested;
 
-  // Always render two rows so the card height stays stable as readings arrive.
+  // Siempre se renderizan dos filas para que la altura de la tarjeta sea estable al llegar las lecturas.
   return (
     <div className="space-y-2">
       <div className="text-[9px] font-mono uppercase tracking-[0.22em] text-zinc-400">
         Debtor read
       </div>
-      {/* Emotion row */}
+      {/* Fila de emoción */}
       <div className="flex items-center gap-2">
         <span
           className={`w-1.5 h-1.5 rounded-full ${
@@ -162,7 +162,7 @@ function DebtorReadCard({ signals }: { signals?: Signals }) {
           {emotion ?? 'awaiting tone…'}
         </span>
       </div>
-      {/* Objection / intent row */}
+      {/* Fila de objeción / intención */}
       <div className="flex items-baseline gap-2 pl-3.5">
         <span className="text-[9px] font-mono uppercase tracking-[0.22em] text-zinc-400 shrink-0">
           intent
@@ -212,7 +212,7 @@ function IdentityCard({ signals }: { signals?: Signals }) {
         </div>
       </div>
 
-      {/* Three attempt slots laid horizontally — visual counter without showing the number */}
+      {/* Tres casillas de intento en horizontal — contador visual sin mostrar el número */}
       <div className="flex items-center gap-1.5 pt-0.5">
         {Array.from({ length: ATTEMPT_SLOTS }).map((_, i) => {
           const used = i < attempts;
@@ -244,7 +244,7 @@ function IdentityCard({ signals }: { signals?: Signals }) {
   );
 }
 
-// ── Compliance chip with click-expand ────────────────────────────────
+// ── Chip de cumplimiento con expansión al hacer clic ────────────────────────────────
 
 export function ComplianceChip({
   logs,
@@ -301,7 +301,7 @@ export function ComplianceChip({
             </div>
 
             <div className="overflow-y-auto thin-scrollbar max-h-[64vh] px-6 py-5 space-y-5">
-              {/* Live checklist */}
+              {/* Lista de verificación en vivo */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <ChecklistTile label="Disclosure" code="§ 805" passed={checklist.disclosure} />
                 <ChecklistTile label="Verify ID" code="Privacy" passed={checklist.confidentiality} />
@@ -309,7 +309,7 @@ export function ComplianceChip({
                 <ChecklistTile label="No threats" code="§ 807" passed={checklist.noThreats} />
               </div>
 
-              {/* Audit log */}
+              {/* Registro de auditoría */}
               <div>
                 <div className="text-[9px] font-mono uppercase tracking-[0.22em] text-zinc-400 mb-2">
                   Continuous audit · {logs.length} entries
@@ -346,7 +346,7 @@ export function ComplianceChip({
                 </div>
               </div>
 
-              {/* Rule reference */}
+              {/* Referencia de reglas */}
               <div>
                 <div className="text-[9px] font-mono uppercase tracking-[0.22em] text-zinc-400 mb-2">
                   Statutory reference
@@ -394,7 +394,7 @@ function ChecklistTile({ label, code, passed }: { label: string; code: string; p
   );
 }
 
-// ── Stack chip (LLM/STT/TTS quick reveal) ────────────────────────────
+// ── Chip de stack (vista rápida de LLM/STT/TTS) ────────────────────────────
 
 export function StackChip({ geminiModel }: { geminiModel?: string }) {
   return (

@@ -1,69 +1,69 @@
-# CLAUDE.md — repo orientation
+# CLAUDE.md — orientación del repositorio
 
-## One-line summary
+## Resumen en una línea
 
-Two-process voice agent: a Node portal mints LiveKit tokens; a Python worker runs an `AgentSession` whose LLM is a LangGraph compiled via `livekit-plugins-langchain` `LLMAdapter`. Spec: `debt-collection-voice-agent-verified.md`.
+Agente de voz de dos procesos: un portal Node emite tokens de LiveKit; un worker de Python ejecuta un `AgentSession` cuyo LLM es un LangGraph compilado mediante `LLMAdapter` de `livekit-plugins-langchain`. Especificación: `debt-collection-voice-agent-verified.md`.
 
-## The single architectural rule (don't break)
+## La única regla arquitectónica (no la rompas)
 
-**The graph owns dialogue logic. LiveKit owns the audio loop.** Anything about "what should the agent say" → a LangGraph node. Anything about "when does the agent speak" → LiveKit (turn detection, interruption, VAD). Compliance, audit, cease-contact → graph node, never a prompt instruction.
+**El grafo es dueño de la lógica del diálogo. LiveKit es dueño del bucle de audio.** Todo lo relativo a "qué debe decir el agente" → un nodo de LangGraph. Todo lo relativo a "cuándo habla el agente" → LiveKit (detección de turnos, interrupción, VAD). Cumplimiento, auditoría, cese de contacto → nodo del grafo, nunca una instrucción en el prompt.
 
-## Two processes
+## Dos procesos
 
-- `server.ts` (Node, port 3000): `/api/livekit/token` mints a JWT and **pre-creates** the LiveKit room with debtor JSON in `room.metadata`. Also `/api/agent-status`, `/api/compliance/logs`. No audio touches this process.
-- `agent/main.py` (Python worker): joins the room, reads debtor from `ctx.room.metadata`, seeds CallState via `graph.aupdate_state`, then `AgentSession.start`. Plugins: Silero VAD, Deepgram Nova-3 STT, `LLMAdapter(graph=_GRAPH, stream_mode="custom", config={"configurable": {"thread_id": ctx.room.name}})`, Gemini 3.1 Flash TTS via Vertex Express wrapped in `ParallelSentenceStreamAdapter`. Turn-taking is VAD + Deepgram endpointing — **never** add `livekit.plugins.turn_detector` (it pulls a local ONNX model from HuggingFace).
+- `server.ts` (Node, puerto 3000): `/api/livekit/token` emite un JWT y **precrea** la sala de LiveKit con el JSON del deudor en `room.metadata`. También `/api/agent-status`, `/api/compliance/logs`. Ningún audio pasa por este proceso.
+- `agent/main.py` (worker de Python): se une a la sala, lee el deudor de `ctx.room.metadata`, inicializa CallState con `graph.aupdate_state`, luego `AgentSession.start`. Plugins: Silero VAD, Deepgram Nova-3 STT, `LLMAdapter(graph=_GRAPH, stream_mode="custom", config={"configurable": {"thread_id": ctx.room.name}})`, Gemini 3.1 Flash TTS vía Vertex Express envuelto en `ParallelSentenceStreamAdapter`. El turno de palabra es VAD + endpointing de Deepgram — **nunca** agregues `livekit.plugins.turn_detector` (descarga un modelo ONNX local desde HuggingFace).
 
-`thread_id = ctx.room.name` is what makes the `MemorySaver` checkpointer preserve `stage`, `identity_verified`, etc. across user turns. Without it the agent re-asks for verification every turn.
+`thread_id = ctx.room.name` es lo que hace que el checkpointer `MemorySaver` conserve `stage`, `identity_verified`, etc. entre turnos del usuario. Sin él, el agente vuelve a pedir verificación en cada turno.
 
-`stream_mode="custom"` is load-bearing: only payloads explicitly written via `get_stream_writer()` in `generate` reach the LLMAdapter / TTS. The router's and audit's internal LLM calls can never leak into voice.
+`stream_mode="custom"` es fundamental: solo los payloads escritos explícitamente mediante `get_stream_writer()` en `generate` llegan al LLMAdapter / TTS. Las llamadas internas al LLM del router y de audit nunca pueden filtrarse a la voz.
 
-## File map
+## Mapa de archivos
 
-| File | Owns |
+| Archivo | Responsable de |
 |---|---|
-| `agent/state.py` | `CallState` TypedDict (`messages` with `add_messages` reducer + business state: `stage`, `identity_verified`, `verify_attempts`, `emotion`, `objection`, `cease_requested`, `must_handoff`) |
-| `agent/graph.py` | `build_graph()` (`START → route → generate → audit → END`) + `compile_graph()` (adds `MemorySaver`) |
-| `agent/router.py` | `classify_turn()` — isolated Pydantic-typed Gemini classifier; sees ONLY the latest user utterance + state booleans (hard prompt-injection boundary); `thinking_budget=0` |
-| `agent/nodes.py` | `route` (writes `stage` + emotion/objection/identity flags from the router), `generate` (stage-scoped Gemini call, streams via `get_stream_writer()`), `audit` (post-hoc compliance), per-stage prompt builders, `_extract_text` (flattens Gemini-3 parts-list content) |
-| `agent/parallel_tts.py` | `ParallelSentenceStreamAdapter` — kicks off TTS synthesis for sentence N+1 while N's audio is still arriving; emits audio in order |
-| `agent/compliance.py` | `review()` returns `ComplianceVerdict`; regex `RULES` + optional LLM classifier; `REWRITE_CAP=2`; `CANNED_SAFE_RESPONSE` |
-| `agent/llm.py` | `chat_model()` — `ChatGoogleGenerativeAI(model="gemini-3.5-flash", temperature=1.0)`. Gemini 3 family **requires** temperature=1.0. |
-| `agent/debtors.py` | Server-side mirror of `src/data.ts` — must stay in sync |
-| `src/App.tsx` | LiveKit room lifecycle via imperative `Room` API; listens to `RoomEvent.DataReceived` for `transcript`, `transcript_delta`, `compliance`, `signals` frames. Holds a `Signals` object that drives the StageChip cascade, the FDCPA checklist, and the orb emotion tint |
-| `src/components/InfoChips.tsx` | `StageChip` 3-card hover cascade (Pipeline / Debtor read / Identity) + `ComplianceChip` + `StackChip` |
-| `src/components/AmbientOrb.tsx` & `AudioVisualizer.tsx` | Emotion-tinted orbs — paint set indexed by `signals.emotion`, sticky across listening |
-| `startup.sh` | Unified entry: venv + deps + frees port + parallel launch + traps SIGINT |
-| `agent/tests/test_graph_e2e.py` | Real Gemini calls. Run with `python -m agent.tests.test_graph_e2e` from the active venv. |
+| `agent/state.py` | `CallState` TypedDict (`messages` con reducer `add_messages` + estado de negocio: `stage`, `identity_verified`, `verify_attempts`, `emotion`, `objection`, `cease_requested`, `must_handoff`) |
+| `agent/graph.py` | `build_graph()` (`START → route → generate → audit → END`) + `compile_graph()` (agrega `MemorySaver`) |
+| `agent/router.py` | `classify_turn()` — clasificador Gemini aislado y tipado con Pydantic; ve SOLO la última intervención del usuario + los booleanos del estado (frontera estricta contra inyección de prompts); `thinking_budget=0` |
+| `agent/nodes.py` | `route` (escribe `stage` + banderas de emoción/objeción/identidad del router), `generate` (llamada a Gemini acotada por etapa, transmite vía `get_stream_writer()`), `audit` (cumplimiento a posteriori), constructores de prompts por etapa, `_extract_text` (aplana el contenido en lista de partes de Gemini-3) |
+| `agent/parallel_tts.py` | `ParallelSentenceStreamAdapter` — inicia la síntesis TTS de la oración N+1 mientras el audio de la N aún llega; emite el audio en orden |
+| `agent/compliance.py` | `review()` devuelve `ComplianceVerdict`; `RULES` con regex + clasificador LLM opcional; `REWRITE_CAP=2`; `CANNED_SAFE_RESPONSE` |
+| `agent/llm.py` | `chat_model()` — `ChatGoogleGenerativeAI(model="gemini-3.5-flash", temperature=1.0)`. La familia Gemini 3 **requiere** temperature=1.0. |
+| `agent/debtors.py` | Espejo del lado del servidor de `src/data.ts` — deben mantenerse sincronizados |
+| `src/App.tsx` | Ciclo de vida de la sala LiveKit mediante la API imperativa `Room`; escucha `RoomEvent.DataReceived` para los frames `transcript`, `transcript_delta`, `compliance`, `signals`. Mantiene un objeto `Signals` que controla la cascada de StageChip, la lista de verificación FDCPA y el tinte de emoción del orbe |
+| `src/components/InfoChips.tsx` | Cascada hover de 3 tarjetas de `StageChip` (Pipeline / Lectura del deudor / Identidad) + `ComplianceChip` + `StackChip` |
+| `src/components/AmbientOrb.tsx` y `AudioVisualizer.tsx` | Orbes teñidos por emoción — paleta indexada por `signals.emotion`, persistente durante la escucha |
+| `startup.sh` | Entrada unificada: venv + dependencias + libera el puerto + lanzamiento en paralelo + captura SIGINT |
+| `agent/tests/test_graph_e2e.py` | Llamadas reales a Gemini. Ejecutar con `python -m agent.tests.test_graph_e2e` desde el venv activo. |
 
-## Gotchas the test caught (don't reintroduce)
+## Trampas que detectó la prueba (no las reintroduzcas)
 
-1. **Gemini rejects empty `messages`.** First turn (agent opens) needs a placeholder `HumanMessage` — see `agent/nodes.py::generate`.
-2. **Gemini 3 returns `content` as a list of parts dicts** (`[{"type":"text","text":...}, ...]`) when thinking is on. Always go through `_extract_text(msg.content)`, never `str(msg.content)`.
-3. **Regex word boundaries:** `\barrest\b` does **not** match "arrested". Use `arrest\w*` for inflected forms — see `RULES[0]` in `agent/compliance.py`.
-4. **Cease-and-desist is honored at any stage** (FDCPA absolute right) — `route` overrides `next_stage` to `cease` whenever `wants_cease=True`, before any verification check.
-5. **Sticky vs. fresh state.** The router answers "did THIS utterance verify / cease?"; `route` ORs it with prior sticky flags so once verified stays verified. Never make `next_stage` depend on `state.get("objection")` (which is the sticky one) — branch on the router's `objection` for this turn.
-6. **Vertex Express auth.** `VERTEX_API_KEY` is required. The Gemini TTS plugin's `vertexai=True` path expects a service account; `_build_tts` constructs the plugin in its AI-Studio code path with a placeholder key, then swaps `tts_inst._client` for an Express-Mode `Client(api_key=…, vertexai=True)`. Don't "clean this up" by passing `vertexai=True` to the constructor — it will null the api_key.
+1. **Gemini rechaza `messages` vacío.** El primer turno (el agente abre) necesita un `HumanMessage` de relleno — ver `agent/nodes.py::generate`.
+2. **Gemini 3 devuelve `content` como una lista de dicts de partes** (`[{"type":"text","text":...}, ...]`) cuando el thinking está activo. Pasa siempre por `_extract_text(msg.content)`, nunca `str(msg.content)`.
+3. **Límites de palabra en regex:** `\barrest\b` **no** coincide con "arrested". Usa `arrest\w*` para formas flexionadas — ver `RULES[0]` en `agent/compliance.py`.
+4. **El cese y desistimiento se respeta en cualquier etapa** (derecho absoluto de la FDCPA) — `route` sobrescribe `next_stage` a `cease` siempre que `wants_cease=True`, antes de cualquier verificación.
+5. **Estado persistente vs. fresco.** El router responde "¿ESTA intervención verificó / pidió cese?"; `route` lo combina con OR con las banderas persistentes previas, de modo que lo verificado sigue verificado. Nunca hagas que `next_stage` dependa de `state.get("objection")` (que es el persistente) — ramifica según la `objection` del router para este turno.
+6. **Autenticación de Vertex Express.** `VERTEX_API_KEY` es obligatoria. La ruta `vertexai=True` del plugin Gemini TTS espera una cuenta de servicio; `_build_tts` construye el plugin por su ruta de código de AI-Studio con una clave de relleno, y luego reemplaza `tts_inst._client` por un `Client(api_key=…, vertexai=True)` en modo Express. No lo "limpies" pasando `vertexai=True` al constructor — anulará la api_key.
 
-## Conventions
+## Convenciones
 
-- LLM model: always `gemini-3.5-flash` via `langchain-google-genai` (env `GOOGLE_API_KEY`, fallback `GEMINI_API_KEY`).
-- TTS: Gemini 3.1 Flash TTS via Vertex AI Express Mode (`VERTEX_API_KEY`, format `AQ.*`). No Fish fallback — `_build_tts` raises if the key is missing.
-- Never reintroduce Gemini Live / `@google/genai` for voice — TTS is the Gemini TTS plugin. See `_build_tts` in `agent/main.py`.
-- Never add a custom WebSocket / chunker / interruption layer — LiveKit plugins handle it (verified-arch doc §9). The only adapter we own is `ParallelSentenceStreamAdapter`, which wraps the TTS plugin to overlap sentence-level synthesize calls; it does not chunk or interrupt.
-- Compliance is a **graph node**, not a microservice or prompt instruction.
-- Routing is the **router LLM**, not regex. `agent/router.py` returns a Pydantic `Route` object; `agent/nodes.py::route` consumes it and writes state.
-- Frontend never opens raw WebSockets; it always goes through `livekit-client.Room`.
-- UI state derives from the `signals` frame (per-turn snapshot of the graph checkpointer), never from transcript text scanning.
+- Modelo LLM: siempre `gemini-3.5-flash` vía `langchain-google-genai` (env `GOOGLE_API_KEY`, alternativa `GEMINI_API_KEY`).
+- TTS: Gemini 3.1 Flash TTS vía Vertex AI Express Mode (`VERTEX_API_KEY`, formato `AQ.*`). Sin alternativa Fish — `_build_tts` lanza error si falta la clave.
+- Nunca reintroduzcas Gemini Live / `@google/genai` para voz — el TTS es el plugin Gemini TTS. Ver `_build_tts` en `agent/main.py`.
+- Nunca agregues una capa propia de WebSocket / chunker / interrupción — los plugins de LiveKit se encargan (doc de arquitectura verificada §9). El único adaptador propio es `ParallelSentenceStreamAdapter`, que envuelve el plugin TTS para solapar llamadas de síntesis a nivel de oración; no fragmenta ni interrumpe.
+- El cumplimiento es un **nodo del grafo**, no un microservicio ni una instrucción de prompt.
+- El enrutamiento lo hace el **LLM router**, no regex. `agent/router.py` devuelve un objeto Pydantic `Route`; `agent/nodes.py::route` lo consume y escribe el estado.
+- El frontend nunca abre WebSockets crudos; siempre pasa por `livekit-client.Room`.
+- El estado de la UI se deriva del frame `signals` (instantánea por turno del checkpointer del grafo), nunca de escanear el texto de la transcripción.
 
-## Running things
+## Ejecución
 
-- Full demo: `./startup.sh` → portal on `:3000`, logs at `.logs/{portal,agent}.log`.
-- Graph test only (no LiveKit/audio deps needed): `source agent/.venv/bin/activate && python -m agent.tests.test_graph_e2e`.
-- Type-check frontend + server: `npx tsc --noEmit`.
+- Demo completa: `./startup.sh` → portal en `:3000`, logs en `.logs/{portal,agent}.log`.
+- Solo prueba del grafo (sin dependencias de LiveKit/audio): `source agent/.venv/bin/activate && python -m agent.tests.test_graph_e2e`.
+- Verificación de tipos de frontend + servidor: `npx tsc --noEmit`.
 
-## When extending
+## Al extender
 
-- New stage → add to `Stage` literal in `agent/state.py` AND `Route.next_stage` literal in `agent/router.py`, prompt in `agent/nodes.py::_stage_instruction`, expected path in `agent/tests/test_graph_e2e.py`. UI bucket: update `stageIndex()` in `src/components/InfoChips.tsx` if the new stage doesn't fold into an existing column.
-- New compliance rule → append to `RULES` in `agent/compliance.py` with a tagged regex + FDCPA citation, then add a row to `COMPLIANCE_CASES` in the test.
-- New debtor → update both `agent/debtors.py::DEBTORS` and `src/data.ts::DEBTORS` (and `DEBTOR_PROFILES` in `server.ts`).
-- New UI-surfaced state field → add to `CallState`, to `SIGNAL_KEYS` in `agent/main.py::_publish_signals_if_changed`, and to the `Signals` type in `src/App.tsx`. Don't add transcript heuristics.
+- Nueva etapa → agrégala al literal `Stage` en `agent/state.py` Y al literal `Route.next_stage` en `agent/router.py`, el prompt en `agent/nodes.py::_stage_instruction`, y la ruta esperada en `agent/tests/test_graph_e2e.py`. Columna de UI: actualiza `stageIndex()` en `src/components/InfoChips.tsx` si la nueva etapa no encaja en una columna existente.
+- Nueva regla de cumplimiento → agrégala a `RULES` en `agent/compliance.py` con una regex etiquetada + cita FDCPA, luego agrega una fila a `COMPLIANCE_CASES` en la prueba.
+- Nuevo deudor → actualiza tanto `agent/debtors.py::DEBTORS` como `src/data.ts::DEBTORS` (y `DEBTOR_PROFILES` en `server.ts`).
+- Nuevo campo de estado visible en la UI → agrégalo a `CallState`, a `SIGNAL_KEYS` en `agent/main.py::_publish_signals_if_changed`, y al tipo `Signals` en `src/App.tsx`. No agregues heurísticas sobre la transcripción.

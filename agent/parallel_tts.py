@@ -1,23 +1,23 @@
-"""Parallel-per-sentence TTS adapter.
+"""Adaptador de TTS en paralelo por oración.
 
-LiveKit's built-in `tts.StreamAdapter` already cuts incoming LLM text into
-sentences via a tokenizer and feeds each sentence to `synthesize()`. It does
-this serially though — sentence N+1's `synthesize()` only starts after every
-audio frame of sentence N has arrived. With a network-bound TTS like
-Gemini 3.1 Flash TTS that has a multi-hundred-millisecond first-byte latency
-per request, this leaves the second-half of a multi-sentence reply waiting on
-the wire instead of preparing in the background.
+El `tts.StreamAdapter` integrado de LiveKit ya corta el texto entrante del LLM en
+oraciones mediante un tokenizador y envía cada oración a `synthesize()`. Sin embargo,
+lo hace en serie — el `synthesize()` de la oración N+1 solo comienza después de que
+llegó cada fotograma de audio de la oración N. Con un TTS limitado por la red como
+Gemini 3.1 Flash TTS, que tiene una latencia de primer byte de varios cientos de
+milisegundos por solicitud, la segunda mitad de una respuesta de varias oraciones
+queda esperando en la red en lugar de prepararse en segundo plano.
 
-This adapter is a drop-in replacement that fans out `synthesize()` calls
-concurrently as soon as a sentence boundary is detected (capped at
-`max_parallel` in-flight requests). Audio frames are still emitted in the
-original sentence order — each sentence has its own internal queue, and the
-consumer drains them sequentially — so the listener hears no reordering.
+Este adaptador es un reemplazo directo que lanza las llamadas a `synthesize()`
+de forma concurrente apenas se detecta un límite de oración (limitado a
+`max_parallel` solicitudes en curso). Los fotogramas de audio se siguen emitiendo en el
+orden original de las oraciones — cada oración tiene su propia cola interna, y el
+consumidor las vacía secuencialmente — así que el oyente no percibe reordenamiento.
 
-Net effect: sentence 2 is being synthesized while sentence 1 is still playing
-through the speakers. Time-to-first-audio is unchanged (still bounded by
-sentence 1's first chunk); time-to-end-of-utterance drops by roughly the
-per-request latency × (N-1) for an N-sentence reply.
+Efecto neto: la oración 2 se sintetiza mientras la oración 1 aún suena
+por los altavoces. El tiempo al primer audio no cambia (sigue limitado por el
+primer fragmento de la oración 1); el tiempo hasta el fin del enunciado se reduce en aproximadamente la
+latencia por solicitud × (N-1) para una respuesta de N oraciones.
 """
 
 from __future__ import annotations
@@ -87,10 +87,10 @@ class _ParallelStreamWrapper(StreamAdapterWrapper):
         segment_id = utils.shortuuid()
         output_emitter.start_segment(segment_id=segment_id)
 
-        # FIFO of in-flight (token, frame_queue) pairs. Producer enqueues a
-        # pair the moment a sentence boundary is detected and kicks off
-        # synthesis in the background; consumer drains pairs in order so
-        # audio frames are emitted in original sentence order.
+        # FIFO de pares (token, frame_queue) en curso. El productor encola un
+        # par en el momento en que se detecta un límite de oración e inicia la
+        # síntesis en segundo plano; el consumidor vacía los pares en orden para que
+        # los fotogramas de audio se emitan en el orden original de las oraciones.
         ordered_q: asyncio.Queue = asyncio.Queue()
 
         async def _forward_input() -> None:

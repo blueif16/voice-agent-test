@@ -18,11 +18,11 @@ export interface Message {
   text: string;
   timestamp: Date;
   isAudio?: boolean;
-  // True until the producer signals the utterance is final. Pending user
-  // messages render as greyed-out drafts; pending agent messages animate.
+  // Verdadero hasta que el productor indica que la intervención es final. Los mensajes
+  // pendientes del usuario se muestran como borradores atenuados; los del agente se animan.
   pending?: boolean;
-  // Server-emitted sequence number; used to render in emission order rather
-  // than DataReceived arrival order.
+  // Número de secuencia emitido por el servidor; se usa para renderizar en orden de emisión
+  // en lugar del orden de llegada de DataReceived.
   seq?: number;
 }
 

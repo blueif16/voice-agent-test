@@ -1,6 +1,6 @@
-"""LiveKit agent worker entrypoint.
+"""Punto de entrada del worker del agente LiveKit.
 
-Run with:
+Ejecutar con:
     python -m agent.main dev
 """
 
@@ -38,30 +38,31 @@ def _parse_room_metadata(raw: str | None) -> dict:
     try:
         return json.loads(raw)
     except json.JSONDecodeError:
-        logger.warning("Room metadata was not valid JSON: %r", raw)
+        logger.warning("Los metadatos de la sala no eran JSON válido: %r", raw)
         return {}
 
 
 def _build_tts():
-    """Gemini 3.1 Flash TTS via Vertex AI Express Mode. No fallback.
+    """Gemini 3.1 Flash TTS mediante Vertex AI Express Mode. Sin respaldo.
 
-    Why Vertex (not AI Studio): AI Studio caps the TTS preview model at
-    100 req/day on the free tier and burns through it in a single demo.
-    Why Express Mode: a single API key (format `AQ.*`) authenticates
-    against Vertex AI without a service account JSON or GCP project —
-    perfect for a one-machine dev setup.
+    Por qué Vertex (no AI Studio): AI Studio limita el modelo TTS preview a
+    100 solicitudes/día en el plan gratuito y se agota en una sola demo.
+    Por qué Express Mode: una única API key (formato `AQ.*`) autentica
+    contra Vertex AI sin un JSON de cuenta de servicio ni proyecto de GCP —
+    perfecto para un entorno de desarrollo en una sola máquina.
 
-    The LiveKit plugin's `GeminiTTS` does not natively support Express
-    Mode (when you pass `vertexai=True` it nulls out `api_key` and
-    expects a service account). We construct it in its non-vertex path
-    to satisfy auth validation, then swap the underlying `google-genai`
-    Client for an Express Mode one. The Client wire protocol is the
-    same — only auth differs — so the rest of the plugin keeps working.
+    El `GeminiTTS` del plugin de LiveKit no soporta Express Mode de forma
+    nativa (cuando se pasa `vertexai=True` anula `api_key` y espera una
+    cuenta de servicio). Lo construimos por su ruta no-vertex para
+    satisfacer la validación de autenticación, y luego reemplazamos el
+    Client subyacente de `google-genai` por uno de Express Mode. El
+    protocolo del Client es el mismo — solo cambia la autenticación — por
+    lo que el resto del plugin sigue funcionando.
 
-    Env vars:
-        VERTEX_API_KEY        — Vertex AI Express Mode API key (required)
-        GEMINI_TTS_MODEL      — defaults to gemini-3.1-flash-tts-preview
-        GEMINI_TTS_VOICE      — defaults to Kore
+    Variables de entorno:
+        VERTEX_API_KEY        — API key de Vertex AI Express Mode (requerida)
+        GEMINI_TTS_MODEL      — por defecto gemini-3.1-flash-tts-preview
+        GEMINI_TTS_VOICE      — por defecto Kore
     """
     from google.genai import Client
     from livekit.plugins.google.beta import GeminiTTS
@@ -69,25 +70,26 @@ def _build_tts():
     api_key = os.getenv("VERTEX_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "VERTEX_API_KEY is not set. Provide a Vertex AI Express Mode "
-            "API key (format `AQ.*`) in .env before starting the worker."
+            "VERTEX_API_KEY no está definida. Proporcione una API key de Vertex AI "
+            "Express Mode (formato `AQ.*`) en .env antes de iniciar el worker."
         )
 
     model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.1-flash-tts-preview")
     voice = os.getenv("GEMINI_TTS_VOICE", "Kore")
-    logger.info("TTS: Gemini via Vertex AI Express Mode (model=%s, voice=%s)", model, voice)
+    logger.info("TTS: Gemini mediante Vertex AI Express Mode (model=%s, voice=%s)", model, voice)
 
-    # Construct via the AI Studio code path (vertexai=False) so the plugin's
-    # init does not require a service account or GCP project. We feed it a
-    # throwaway api_key to satisfy the non-empty check, then immediately
-    # replace the underlying client with a real Vertex Express Mode one.
+    # Construir por la ruta de AI Studio (vertexai=False) para que el init
+    # del plugin no requiera cuenta de servicio ni proyecto de GCP. Le damos
+    # una api_key desechable para cumplir la validación de no vacío, y luego
+    # reemplazamos de inmediato el cliente subyacente por uno real de Vertex
+    # Express Mode.
     tts_inst = GeminiTTS(
         model=model,
         voice_name=voice,
         api_key="placeholder-replaced-below",
         instructions=(
-            "Warm, professional debt-collection representative on a phone "
-            "call. Calm, unhurried pace. Keep sentences short."
+            "Representante de cobranza cálido y profesional en una llamada "
+            "telefónica. Ritmo calmado y sin prisa. Mantén las frases cortas."
         ),
     )
     tts_inst._client = Client(api_key=api_key, vertexai=True)
@@ -96,13 +98,14 @@ def _build_tts():
 
 
 class StreamingAgent(Agent):
-    """Agent variant that taps the TTS text stream for live transcript publish.
+    """Variante del agente que intercepta el flujo de texto del TTS para publicar la transcripción en vivo.
 
-    The default Agent emits the assistant transcript via the
-    `conversation_item_added` event — which fires *after* the turn has fully
-    completed (TTS finished playing). That guarantees the UI log trails the
-    voice. Here we instead intercept each text delta on its way into the TTS
-    node and publish a `transcript_delta` frame the instant it arrives.
+    El Agent por defecto emite la transcripción del asistente mediante el
+    evento `conversation_item_added`, que se dispara *después* de que el
+    turno se completó por completo (el TTS terminó de reproducirse). Eso
+    garantiza que el registro de la UI vaya detrás de la voz. Aquí, en
+    cambio, interceptamos cada delta de texto en su camino al nodo TTS y
+    publicamos un frame `transcript_delta` en el instante en que llega.
     """
 
     def __init__(self, *, instructions: str, on_delta) -> None:
@@ -131,13 +134,14 @@ async def entrypoint(ctx: JobContext) -> None:
 
     metadata = _parse_room_metadata(ctx.room.metadata)
     debtor = get_debtor(metadata.get("debtorId"))
-    logger.info("Connected to room %s for debtor %s", ctx.room.name, debtor["name"])
+    logger.info("Conectado a la sala %s para el deudor %s", ctx.room.name, debtor["name"])
 
     session = AgentSession(
         vad=silero.VAD.load(),
-        # Defaults already favor latency (no_delay=True, endpointing_ms=25,
-        # interim_results=True, vad_events=True). We pin them explicitly so
-        # behavior doesn't drift if the plugin defaults change.
+        # Los valores por defecto ya favorecen la latencia (no_delay=True,
+        # endpointing_ms=25, interim_results=True, vad_events=True). Los
+        # fijamos explícitamente para que el comportamiento no cambie si
+        # cambian los valores por defecto del plugin.
         stt=deepgram.STT(
             model="nova-3",
             language="en",
@@ -148,36 +152,40 @@ async def entrypoint(ctx: JobContext) -> None:
         ),
         llm=lk_langchain.LLMAdapter(
             graph=_GRAPH,
-            # `custom` mode means only payloads explicitly written via
-            # `get_stream_writer()` reach the LLMAdapter. The audit node's
-            # internal LLM calls therefore cannot leak into TTS — only the
-            # tokens we forward from the generate node do.
+            # El modo `custom` significa que solo los payloads escritos
+            # explícitamente mediante `get_stream_writer()` llegan al
+            # LLMAdapter. Por tanto, las llamadas internas al LLM del nodo
+            # de auditoría no pueden filtrarse al TTS — solo los tokens que
+            # reenviamos desde el nodo generate.
             stream_mode="custom",
             config={
                 "configurable": {"thread_id": ctx.room.name},
             },
         ),
-        # Wrap the Gemini TTS in our parallel-per-sentence adapter so
-        # sentence N+1's synthesize() request is kicked off as soon as the
-        # sentence boundary is detected, instead of waiting for sentence N's
-        # audio frames to fully arrive. Audio is still emitted in order.
+        # Envolver el TTS de Gemini en nuestro adaptador paralelo por frase
+        # para que la solicitud synthesize() de la frase N+1 se inicie en
+        # cuanto se detecte el límite de frase, en lugar de esperar a que
+        # lleguen por completo los frames de audio de la frase N. El audio
+        # se sigue emitiendo en orden.
         tts=ParallelSentenceStreamAdapter(tts=_build_tts(), max_parallel=4),
     )
 
-    # Seed the per-room CallState with the debtor profile so the nodes can
-    # build their system prompts. The checkpointer persists it across turns.
+    # Sembrar el CallState de cada sala con el perfil del deudor para que los
+    # nodos puedan construir sus prompts de sistema. El checkpointer lo
+    # persiste entre turnos.
     graph_config = {"configurable": {"thread_id": ctx.room.name}}
     await _GRAPH.aupdate_state(
         graph_config,
         {"debtor": debtor, "stage": "opening", "verify_attempts": 0},
     )
 
-    # ── outgoing data-channel plumbing ────────────────────────────────
+    # ── infraestructura del canal de datos saliente ───────────────────
     #
-    # Every UI-bound event carries a monotonic `seq`. The frontend renders
-    # by seq order rather than DataReceived arrival order, so chunks emitted
-    # in the same millisecond from different code paths (LLM tap vs
-    # conversation_item_added vs compliance audit) never visually reorder.
+    # Cada evento dirigido a la UI lleva un `seq` monotónico. El frontend
+    # renderiza por orden de seq y no por orden de llegada de DataReceived,
+    # así que los fragmentos emitidos en el mismo milisegundo desde rutas de
+    # código distintas (tap del LLM vs conversation_item_added vs auditoría
+    # de cumplimiento) nunca se reordenan visualmente.
     seq_counter = itertools.count(1)
 
     def _publish(payload: dict) -> None:
@@ -190,7 +198,7 @@ async def entrypoint(ctx: JobContext) -> None:
                     reliable=True,
                 )
             except Exception:  # noqa: BLE001
-                logger.exception("Failed to publish data frame")
+                logger.exception("No se pudo publicar el frame de datos")
 
         asyncio.create_task(_send())
 
@@ -203,9 +211,10 @@ async def entrypoint(ctx: JobContext) -> None:
             "done": done,
         })
 
-    # User STT publish — we synthesize a stable id per utterance so the
-    # frontend can update the same bubble across interims and finalize on
-    # the final transcript instead of stacking N greyed-out drafts.
+    # Publicación del STT del usuario — sintetizamos un id estable por
+    # enunciado para que el frontend pueda actualizar la misma burbuja entre
+    # resultados parciales y finalizarla con la transcripción final, en
+    # lugar de apilar N borradores en gris.
     user_msg_id: dict[str, str | None] = {"id": None}
 
     def _publish_user_transcript(text: str, is_final: bool) -> None:
@@ -230,13 +239,14 @@ async def entrypoint(ctx: JobContext) -> None:
             return
         _publish_user_transcript(text, bool(getattr(event, "is_final", False)))
 
-    # ── signals frame plumbing ────────────────────────────────────────
+    # ── infraestructura del frame de señales ──────────────────────────
     #
-    # After each turn the route node has rewritten state.stage and the
-    # interpretive fields (emotion, objection, identity_verified, …). We
-    # read the checkpointer and publish a single `signals` frame so the UI
-    # can drive its hover cascade and orb tint from real classifications
-    # rather than heuristics on the transcript text.
+    # Tras cada turno el nodo route ha reescrito state.stage y los campos
+    # interpretativos (emotion, objection, identity_verified, …). Leemos el
+    # checkpointer y publicamos un único frame `signals` para que la UI pueda
+    # manejar su cascada de hover y el tinte del orbe a partir de
+    # clasificaciones reales y no de heurísticas sobre el texto de la
+    # transcripción.
     SIGNAL_KEYS = (
         "stage",
         "identity_verified",
@@ -253,12 +263,13 @@ async def entrypoint(ctx: JobContext) -> None:
         try:
             snapshot = await _GRAPH.aget_state(graph_config)
         except Exception:  # noqa: BLE001
-            logger.exception("Failed to read graph state for signals")
+            logger.exception("No se pudo leer el estado del grafo para las señales")
             return
         values = snapshot.values or {}
         payload = {k: values.get(k) for k in SIGNAL_KEYS}
-        # Default unset booleans to False / ints to 0 so the frontend
-        # doesn't have to special-case missing keys.
+        # Los booleanos sin definir pasan a False y los enteros a 0 para que
+        # el frontend no tenga que tratar como caso especial las claves
+        # ausentes.
         payload["identity_verified"] = bool(payload.get("identity_verified") or False)
         payload["cease_requested"] = bool(payload.get("cease_requested") or False)
         payload["must_handoff"] = bool(payload.get("must_handoff") or False)
@@ -270,15 +281,16 @@ async def entrypoint(ctx: JobContext) -> None:
         _publish({"type": "signals", **payload})
 
     @session.on("conversation_item_added")
-    def _on_item(event):  # noqa: ANN001 — livekit event payload is dynamic
+    def _on_item(event):  # noqa: ANN001 — el payload del evento de livekit es dinámico
         item = event.item
         if isinstance(item, ChatMessage) and item.role == "assistant":
-            # Agent just finished a turn → route/generate/audit have run →
-            # state.stage and the read-fields are fresh. Push them.
+            # El agente acaba de terminar un turno → route/generate/audit se
+            # ejecutaron → state.stage y los campos de lectura están al día.
+            # Publicarlos.
             asyncio.create_task(_publish_signals_if_changed())
             return
-        # Backstop for system messages (agent text is streamed via tts_node tap,
-        # user text via STT events).
+        # Respaldo para mensajes de sistema (el texto del agente se transmite
+        # mediante el tap de tts_node, el del usuario mediante eventos STT).
         if not isinstance(item, ChatMessage) or item.role != "system":
             return
         text = item.text_content
@@ -292,25 +304,27 @@ async def entrypoint(ctx: JobContext) -> None:
             "done": True,
         })
 
-    # The graph owns dialogue logic; this instruction only frames the voice
-    # persona for any default behaviors LiveKit might invoke outside the graph.
+    # El grafo es dueño de la lógica del diálogo; esta instrucción solo
+    # enmarca la persona de voz para cualquier comportamiento por defecto
+    # que LiveKit pueda invocar fuera del grafo.
     await session.start(
         agent=StreamingAgent(
             instructions=(
-                "You are an FDCPA-compliant debt-collection representative "
-                "from Apex Solutions. Keep replies short and conversational."
+                "Eres un representante de cobranza de Apex Solutions que cumple "
+                "con la FDCPA. Mantén las respuestas cortas y conversacionales."
             ),
             on_delta=_publish_agent_delta,
         ),
         room=ctx.room,
     )
 
-    # Push the initial signals frame so the chip and orb leave `idle` the
-    # moment the room is live, not when the agent has already finished speaking.
+    # Publicar el frame inicial de señales para que el chip y el orbe salgan
+    # de `idle` en cuanto la sala esté activa, no cuando el agente ya haya
+    # terminado de hablar.
     await _publish_signals_if_changed()
 
     await session.generate_reply(
-        instructions="Begin the call with the opening stage script."
+        instructions="Comienza la llamada con el guion de la etapa de apertura."
     )
 
 

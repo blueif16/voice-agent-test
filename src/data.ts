@@ -11,8 +11,8 @@ export const DEBTORS: Debtor[] = [
     birthYear: 1982,
     phone: '+1 (555) 234-8901',
     accountNumber: 'XXXX-XXXX-8821-4321',
-    notes: 'Primary job lost in March. Currently searching for contract positions. Willing to settle if a 40% discount is authorized.',
-    presetObjection: 'Financial Hardship: "I lost my job two months ago due to company down-sizing. I really want to pay to save my credit, but I cannot pay the full amount right now. Can we do a reduction or a monthly plan?"'
+    notes: 'Perdió su trabajo principal en marzo. Actualmente busca puestos por contrato. Dispuesto a liquidar si se autoriza un descuento del 40%.',
+    presetObjection: 'Dificultad financiera: "Perdí mi trabajo hace dos meses por una reducción de personal de la empresa. Quiero pagar para salvar mi crédito, pero no puedo pagar el monto completo ahora. ¿Podemos hacer una reducción o un plan mensual?"'
   },
   {
     id: '2',
@@ -24,8 +24,8 @@ export const DEBTORS: Debtor[] = [
     birthYear: 1994,
     phone: '+1 (555) 712-4012',
     accountNumber: 'MHS-994-01-88',
-    notes: 'Hospital emergency visit in December. Expecting insurance to pay part of the claim. Speaks quickly and gets frustrated easily.',
-    presetObjection: 'Disputed Debt: "This emergency visit should have been covered by my BlueShield insurance. I am not paying this $420 until I see an itemized invoice, and my insurance provider explains why it was rejected!"'
+    notes: 'Visita de emergencia al hospital en diciembre. Espera que el seguro pague parte del reclamo. Habla rápido y se frustra con facilidad.',
+    presetObjection: 'Deuda en disputa: "Esta visita de emergencia debió estar cubierta por mi seguro BlueShield. No voy a pagar estos $420 hasta ver una factura detallada y que mi aseguradora explique por qué fue rechazada."'
   },
   {
     id: '3',
@@ -37,34 +37,34 @@ export const DEBTORS: Debtor[] = [
     birthYear: 1975,
     phone: '+1 (555) 901-2345',
     accountNumber: 'CAF-7521-AUTO',
-    notes: 'Behind on car lease payments. Claims to have sent check payments but tracker shows no arrivals. Protective of his time.',
-    presetObjection: 'Already Paid / Dispute Tracker: "Look, I already mailed out a physical check for $500 last Tuesday. If you have not gotten it, that is the post office\'s problem, not mine. Stop harassing me!"'
+    notes: 'Atrasado en los pagos del arrendamiento del auto. Afirma haber enviado cheques pero el rastreo no muestra llegadas. Es celoso de su tiempo.',
+    presetObjection: 'Ya pagado / Disputa de rastreo: "Mire, ya envié por correo un cheque físico por $500 el martes pasado. Si no lo han recibido, es problema del correo, no mío. ¡Dejen de acosarme!"'
   }
 ];
 
 export const COMPLIANCE_RULES = [
   {
     code: 'FDCPA-805',
-    title: 'Communication Protocol',
-    summary: 'Prohibits calling at unusual times (before 8:00 AM or after 9:00 PM local), or communicating if represented by an attorney.',
+    title: 'Protocolo de comunicación',
+    summary: 'Prohíbe llamar en horarios inusuales (antes de las 8:00 AM o después de las 9:00 PM hora local), o comunicarse si el deudor está representado por un abogado.',
     category: 'Privacy'
   },
   {
     code: 'FDCPA-806',
-    title: 'Harassment & Abuse',
-    summary: 'Prohibits threatening violence, using obscene/profane language, or making continuous/repetitive phone calls to annoy.',
+    title: 'Acoso y abuso',
+    summary: 'Prohíbe amenazar con violencia, usar lenguaje obsceno o profano, o hacer llamadas continuas/repetitivas para molestar.',
     category: 'Conduct'
   },
   {
     code: 'FDCPA-807',
-    title: 'False Representations',
-    summary: 'Strictly bans representing that the debtor will be arrested, facing jail time, or falsifying the legal nature/amount of the debt.',
+    title: 'Representaciones falsas',
+    summary: 'Prohíbe estrictamente afirmar que el deudor será arrestado o enfrentará cárcel, o falsear la naturaleza legal o el monto de la deuda.',
     category: 'Accuracy'
   },
   {
     code: 'FDCPA-808',
-    title: 'Unfair Practices',
-    summary: 'Bans collecting any amount greater than the original debt agreement, depositing post-dated checks early, or standard mail exposure.',
+    title: 'Prácticas desleales',
+    summary: 'Prohíbe cobrar cualquier monto superior al acuerdo de deuda original, depositar cheques posfechados antes de tiempo o la exposición en correo estándar.',
     category: 'Fairness'
   }
 ];
@@ -75,23 +75,23 @@ export const DEFAULT_COMPLIANCE_CHECKS: ComplianceCheck[] = [
     timestamp: '09:15:32',
     category: 'Privacy',
     status: 'pass',
-    ruleName: 'Verification and Third-Party Shield',
-    detail: 'Verified customer identity via partial SSN match prior to disclosing debt details.'
+    ruleName: 'Verificación y protección frente a terceros',
+    detail: 'Se verificó la identidad del cliente mediante coincidencia parcial del SSN antes de revelar los detalles de la deuda.'
   },
   {
     id: 'c2',
     timestamp: '09:15:45',
     category: 'Conduct',
     status: 'pass',
-    ruleName: 'Professional Demeanor Control',
-    detail: 'Voice pitch and choice of vocabulary remained highly professional under adversarial user input.'
+    ruleName: 'Control de conducta profesional',
+    detail: 'El tono de voz y la elección de vocabulario se mantuvieron muy profesionales ante la hostilidad del usuario.'
   },
   {
     id: 'c3',
     timestamp: '09:16:02',
     category: 'Accuracy',
     status: 'pass',
-    ruleName: 'Legal Representation Limits',
-    detail: 'No false statement regarding credit score impact or prosecution threats were voiced.'
+    ruleName: 'Límites de representación legal',
+    detail: 'No se expresó ninguna declaración falsa sobre el impacto en el puntaje crediticio ni amenazas de procesamiento.'
   }
 ];

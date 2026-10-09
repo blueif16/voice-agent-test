@@ -33,10 +33,10 @@ body {
   font-family: "Inter Tight", system-ui, -apple-system, sans-serif;
   color: var(--ink);
   letter-spacing: -0.01em;
-  /* Muted dusk: warm bone → faint dusty rose → faint lavender.
-     The candy-pink bloom is now provided exclusively (and lightly)
-     by <AmbientOrb/>. The body just sets a quiet, slightly desaturated
-     stage that lets the canvas orb own the focus. */
+  /* Crepúsculo tenue: hueso cálido → leve rosa empolvado → leve lavanda.
+     El resplandor rosa caramelo ahora lo aporta en exclusiva (y con suavidad)
+     <AmbientOrb/>. El body solo define un escenario tranquilo, ligeramente desaturado,
+     que deja el protagonismo al orbe del canvas. */
   background:
     radial-gradient(110% 70% at 100% -10%, rgba(208, 168, 196, 0.08) 0%, transparent 55%),
     radial-gradient(80% 60% at -10% 110%, rgba(120, 100, 160, 0.07) 0%, transparent 60%),
@@ -53,7 +53,7 @@ body {
 .font-display { font-family: "Instrument Serif", "Times New Roman", serif; font-weight: 400; letter-spacing: -0.02em; }
 .font-mono    { font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: 0; }
 
-/* ── Glass primitives ──────────────────────────────────────────────── */
+/* ── Primitivas de cristal ──────────────────────────────────────────────── */
 
 .glass {
   background: var(--glass-fill);
@@ -89,7 +89,7 @@ body {
     0 4px 14px rgba(80, 40, 120, 0.05);
 }
 
-/* Glossy button — pearlescent top highlight + soft inner shadow */
+/* Botón brillante — destello nacarado superior + sombra interior suave */
 .gloss {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.5) 55%, rgba(255, 255, 255, 0.62) 100%);
@@ -142,7 +142,7 @@ body {
   0 20px 50px rgba(208, 76, 232, 0.5),
   0 6px 16px rgba(139, 92, 246, 0.3); }
 
-/* Soft inner emboss for input chrome */
+/* Relieve interior suave para el contorno de los campos de entrada */
 .glass-input {
   background: rgba(255, 255, 255, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.5);
@@ -159,7 +159,7 @@ body {
     0 0 0 4px rgba(208, 76, 232, 0.1);
 }
 
-/* ── Grain noise overlay ───────────────────────────────────────────── */
+/* ── Capa de ruido de grano ───────────────────────────────────────────── */
 
 .grain::after {
   content: "";
@@ -171,7 +171,7 @@ body {
   background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
-/* ── Custom animations ─────────────────────────────────────────────── */
+/* ── Animaciones personalizadas ─────────────────────────────────────────────── */
 
 @keyframes float-slow {
   0%, 100% { transform: translate(0, 0) scale(1); }
@@ -209,8 +209,8 @@ body {
   100% { transform: scale(1.55); opacity: 0; }
 }
 
-/* Idle-attention pulse — a soft rose halo expanding outward behind the
-   dial pill, to draw a first-time visitor's eye to the primary action. */
+/* Pulso de atención en reposo — un halo rosa suave que se expande detrás del
+   botón de llamada, para atraer la mirada de quien visita por primera vez hacia la acción principal. */
 @keyframes dial-halo {
   0%   { transform: scale(0.92); opacity: 0.55; }
   70%  { transform: scale(1.35); opacity: 0;    }
@@ -233,7 +233,7 @@ body {
   animation-delay: 1.2s;
 }
 
-/* Vertical bobbing arrow hint */
+/* Indicio de flecha con vaivén vertical */
 @keyframes nudge-down {
   0%, 100% { transform: translateY(0); opacity: 0.7; }
   50%      { transform: translateY(4px); opacity: 1; }
@@ -243,7 +243,7 @@ body {
 .animate-rise { animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-fade { animation: fade-in 0.6s ease both; }
 
-/* ── Scrollbar ─────────────────────────────────────────────────────── */
+/* ── Barra de desplazamiento ─────────────────────────────────────────────────────── */
 
 .thin-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
 .thin-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -253,7 +253,7 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-/* ── Utility ───────────────────────────────────────────────────────── */
+/* ── Utilidades ───────────────────────────────────────────────────────── */
 
 .text-balance { text-wrap: balance; }
 .text-pretty { text-wrap: pretty; }
