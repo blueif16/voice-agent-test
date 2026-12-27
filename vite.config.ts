@@ -12,10 +12,10 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      // HMR está desactivado en AI Studio mediante la variable de entorno DISABLE_HMR.
+      // No modificarâla vigilancia de archivos está desactivada para evitar parpadeos durante las ediciones del agente.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      // Desactiva la vigilancia de archivos cuando DISABLE_HMR es true para ahorrar CPU durante las ediciones del agente.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

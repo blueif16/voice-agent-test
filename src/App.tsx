@@ -40,8 +40,8 @@ type TranscriptDeltaEvent = {
   type: 'transcript_delta';
   role: 'user' | 'agent';
   id: string;
-  // Agent path sends `delta` (each chunk appends). User path sends `text`
-  // (whole interim transcript that replaces the prior interim).
+  // La ruta del agente envía `delta` (cada fragmento se añade). La ruta del usuario envía `text`
+  // (transcripción provisional completa que reemplaza a la provisional anterior).
   delta?: string;
   text?: string;
   done?: boolean;
@@ -61,7 +61,7 @@ export type Emotion = 'neutral' | 'angry' | 'anxious' | 'confused';
 export type Objection = 'no_money' | 'not_mine' | 'already_paid' | 'need_proof' | 'refuse';
 
 export type Signals = {
-  stage: CallStage | string; // raw graph stage; collapsed to 5 buckets in StageChip
+  stage: CallStage | string; // etapa cruda del grafo; se reduce a 5 grupos en StageChip
   identity_verified: boolean;
   verify_attempts: number;
   emotion: Emotion | null;
@@ -96,7 +96,7 @@ export default function App() {
   const [errorString, setErrorString] = useState<string | null>(null);
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
 
-  // Drawers — independent of call state, opened only on user trigger.
+  // Paneles laterales — independientes del estado de la llamada, se abren solo por acción del usuario.
   const [logOpen, setLogOpen] = useState(false);
   const [contactsOpen, setContactsOpen] = useState(false);
 
@@ -117,21 +117,21 @@ export default function App() {
       .catch(() => setAgentStatus({ livekitConfigured: false, livekitUrl: null, geminiModel: 'unknown' }));
   }, []);
 
-  // Compliance checklist derived from the graph's own classifications — the
-  // router writes identity_verified, the audit node writes compliance_flags
-  // (delivered as `compliance` data frames), and stage progression tells us
-  // whether disclosure has happened. No transcript heuristics.
+  // Lista de cumplimiento derivada de las propias clasificaciones del grafo — el
+  // router escribe identity_verified, el nodo de auditoría escribe compliance_flags
+  // (entregados como tramas de datos `compliance`), y el avance de etapa nos indica
+  // si ya se hizo la divulgación. Sin heurísticas sobre la transcripción.
   useEffect(() => {
     if (status !== 'connected') {
       setChecklist({ disclosure: false, confidentiality: false, professional: false, noThreats: false });
       return;
     }
-    // `disclosure` flips once the graph has moved past `opening`.
+    // `disclosure` cambia una vez que el grafo ha pasado de `opening`.
     const stageStr = String(signals.stage);
     const disclosed = stageStr !== 'idle' && stageStr !== 'opening';
-    // `professional` clears as long as the graph hasn't escalated to a forced handoff.
+    // `professional` se mantiene mientras el grafo no haya escalado a un traspaso forzado.
     const professional = !signals.must_handoff;
-    // `noThreats` reflects the audit ledger: any logged violation flips it off.
+    // `noThreats` refleja el registro de auditoría: cualquier infracción registrada lo desactiva.
     const noThreats = !complianceChecks.some((c) => c.status === 'violation');
     setChecklist({
       disclosure: disclosed,
@@ -141,12 +141,12 @@ export default function App() {
     });
   }, [signals, complianceChecks, status]);
 
-  // ── LiveKit event handlers ────────────────────────────────────────
+  // ── Manejadores de eventos de LiveKit ────────────────────────────────────────
 
-  // Server-emitted `seq` orders frames deterministically. Without this,
-  // chunks from different code paths (LLM tap, STT, audit) can arrive in
-  // a different order than they were emitted on the agent side, especially
-  // under bursty network conditions.
+  // El `seq` emitido por el servidor ordena las tramas de forma determinista. Sin esto,
+  // los fragmentos de distintas rutas de código (LLM, STT, auditoría) pueden llegar en
+  // un orden distinto al de emisión en el lado del agente, sobre todo
+  // con condiciones de red inestables.
   const upsertMessageBySeq = (next: Message, prev: Message[]): Message[] => {
     const existingIdx = next.id ? prev.findIndex((m) => m.id === next.id) : -1;
     let merged: Message[];
@@ -156,7 +156,7 @@ export default function App() {
     } else {
       merged = [...prev, next];
     }
-    // Stable sort by seq when present, falling back to insertion order.
+    // Orden estable por seq cuando exista, recurriendo al orden de inserción.
     return merged.sort((a, b) => {
       if (a.seq !== undefined && b.seq !== undefined) return a.seq - b.seq;
       if (a.seq !== undefined) return -1;
@@ -176,10 +176,10 @@ export default function App() {
     const evt = parsed as TranscriptEvent | TranscriptDeltaEvent | ComplianceEvent | StageEvent | SignalsEvent;
 
     if (evt.type === 'transcript_delta') {
-      // Agent stream: each frame appends `delta` to the existing bubble.
-      // User stream: each frame REPLACES the bubble text with the new
-      // interim transcript (Deepgram emits whole-utterance refinements,
-      // not deltas).
+      // Flujo del agente: cada trama añade `delta` a la burbuja existente.
+      // Flujo del usuario: cada trama REEMPLAZA el texto de la burbuja por la nueva
+      // transcripción provisional (Deepgram emite refinamientos de la frase completa,
+      // no deltas).
       setMessages((prev) => {
         const existing = prev.find((m) => m.id === evt.id);
         let nextText: string;
@@ -245,7 +245,7 @@ export default function App() {
         cease_requested: !!evt.cease_requested,
         must_handoff: !!evt.must_handoff,
       });
-      // Mirror raw graph stage into currentStage; StageChip collapses it to 5 buckets.
+      // Refleja la etapa cruda del grafo en currentStage; StageChip la reduce a 5 grupos.
       if (evt.stage) setCurrentStage(evt.stage as CallStage);
     }
   };
@@ -268,7 +268,7 @@ export default function App() {
     setIsUserTalking(localSpeaking);
   };
 
-  // ── Lifecycle ─────────────────────────────────────────────────────
+  // ── Ciclo de vida ─────────────────────────────────────────────────────
 
   const startCall = async () => {
     setErrorString(null);
@@ -375,7 +375,7 @@ export default function App() {
     void room.localParticipant.publishData(payload, { reliable: true });
   };
 
-  // ── Derived ──────────────────────────────────────────────────────
+  // ── Derivados ──────────────────────────────────────────────────────
 
   const credsReady = !!agentStatus?.livekitConfigured;
 
@@ -392,7 +392,7 @@ export default function App() {
 
   const onCall = status === 'connected' || status === 'connecting';
 
-  // Most recent non-system utterance — fuels the live ticker beneath the orb.
+  // Intervención más reciente que no es del sistema — alimenta el rótulo en vivo bajo el orbe.
   const currentLine = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role !== 'system') return messages[i];
@@ -405,7 +405,7 @@ export default function App() {
       <AmbientOrb mood={mood} emotion={signals.emotion} />
       <audio ref={audioRef} autoPlay playsInline className="hidden" />
 
-      {/* ─── HEADER ───────────────────────────────────────────── */}
+      {/* ─── CABECERA ───────────────────────────────────────────── */}
       <header className="relative z-30 px-5 sm:px-8 py-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="gloss-dark w-9 h-9 rounded-2xl grid place-items-center">
@@ -428,7 +428,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* ─── MAIN STAGE — orb-centric ───────────────────────── */}
+      {/* ─── ESCENARIO PRINCIPAL — centrado en el orbe ───────────────────────── */}
       <main className="relative z-10 min-h-[calc(100vh-88px)] flex flex-col items-center justify-center px-5 sm:px-8 pb-32">
         {(!credsReady || errorString) && (
           <div className="w-full max-w-2xl mb-6 space-y-2">
@@ -455,10 +455,10 @@ export default function App() {
         <div className="w-full max-w-2xl flex flex-col items-center text-center">
           <StatusEyebrow mood={mood} debtorName={selectedDebtor.name} />
 
-          {/* The canvas orb — central, hero element.
-              Emotion is sticky: once the router classifies a tone it persists
-              across listening turns, so the orb feels like the agent is
-              remembering what it heard rather than re-reading silence. */}
+          {/* El orbe del canvas — elemento central y protagonista.
+              La emoción es persistente: una vez que el router clasifica un tono, se mantiene
+              entre turnos de escucha, de modo que el orbe da la sensación de que el agente
+              recuerda lo que oyó en lugar de releer el silencio. */}
           <AudioVisualizer
             status={status}
             isAgentTalking={isAgentTalking}
@@ -466,7 +466,7 @@ export default function App() {
             emotion={signals.emotion}
           />
 
-          {/* Debtor identity */}
+          {/* Identidad del deudor */}
           <div className="mt-2 space-y-1">
             <h1 className="font-display text-[44px] sm:text-[56px] leading-[0.95] text-zinc-900 tracking-tight">
               {selectedDebtor.name.split(' ')[0]}
@@ -484,14 +484,14 @@ export default function App() {
             </div>
           </div>
 
-          {/* Live one-line ticker (only during a call, with a current line).
-              The dial action lives only in the persistent dock below, so the
-              centerpiece stays focused on the orb. */}
+          {/* Rótulo en vivo de una línea (solo durante una llamada, con una línea actual).
+              La acción de marcar vive solo en el dock persistente de abajo, así el
+              elemento central se mantiene centrado en el orbe. */}
           <LiveTicker line={currentLine} isAgentTalking={isAgentTalking} visible={onCall} />
         </div>
       </main>
 
-      {/* ─── DRAWERS ─────────────────────────────────────────── */}
+      {/* ─── PANELES ─────────────────────────────────────────── */}
       <ContactsDrawer
         open={contactsOpen}
         onClose={() => setContactsOpen(false)}
@@ -514,11 +514,11 @@ export default function App() {
 
       {/* ─── DOCK ────────────────────────────────────────────── */}
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2">
-        {/* Hint above the dock when the line is cold — gently nudges
-            first-time users toward the primary action. */}
+        {/* Sugerencia sobre el dock cuando la línea está inactiva — empuja suavemente
+            a quienes lo usan por primera vez hacia la acción principal. */}
         {!onCall && credsReady && (
           <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.28em] text-zinc-500 animate-nudge">
-            <span>tap dial to begin</span>
+            <span>toca marcar para comenzar</span>
             <span aria-hidden>↓</span>
           </div>
         )}
@@ -545,18 +545,18 @@ export default function App() {
         </div>
       </div>
 
-      {/* ─── SCROLL CUE ──────────────────────────────────────── */}
+      {/* ─── INDICADOR DE DESPLAZAMIENTO ──────────────────────────────────────── */}
       <div className="relative z-10 -mt-12 mb-10">
         <ScrollCue />
       </div>
 
-      {/* ─── BELOW-FOLD ──────────────────────────────────────── */}
+      {/* ─── BAJO EL PLIEGUE ──────────────────────────────────────── */}
       <IntroScroll />
     </div>
   );
 }
 
-// ── Sub-components ───────────────────────────────────────────────────
+// ── Subcomponentes ───────────────────────────────────────────────────
 
 function StatusEyebrow({
   mood,
@@ -603,7 +603,7 @@ function LiveTicker({
   isAgentTalking: boolean;
   visible: boolean;
 }) {
-  if (!visible) return <div className="h-12" />; // reserve vertical rhythm
+  if (!visible) return <div className="h-12" />; // reserva el ritmo vertical
   if (!line && !isAgentTalking) {
     return (
       <div className="h-12 flex items-center justify-center">
@@ -700,8 +700,8 @@ function DockPrimary({
       </button>
     );
   }
-  // Idle / disconnected: the dial pill carries an expanding halo to
-  // visually announce itself as the primary action.
+  // En reposo / desconectado: la píldora de marcar lleva un halo expansivo para
+  // anunciarse visualmente como la acción principal.
   const showHalo = !connecting && credsReady;
   return (
     <span className={showHalo ? 'dial-halo-wrap' : undefined}>

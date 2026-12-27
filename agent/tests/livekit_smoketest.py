@@ -1,11 +1,11 @@
-"""Programmatically join the LiveKit room and observe what the agent sends.
+"""Se une programáticamente a la sala de LiveKit y observa lo que envía el agente.
 
-Hits the portal's token endpoint, connects as a fake debtor participant, and
-records every DataReceived frame plus a count of audio tracks subscribed.
-Used to verify the conversation_item_added → publish_data pipeline end-to-end
-without needing a browser. Times out after `--wait` seconds.
+Llama al endpoint de tokens del portal, se conecta como un participante deudor falso y
+registra cada trama DataReceived más un conteo de pistas de audio suscritas.
+Se usa para verificar el pipeline conversation_item_added → publish_data de extremo a extremo
+sin necesitar un navegador. Termina por tiempo tras `--wait` segundos.
 
-Run with the venv active and startup.sh already running:
+Ejecutar con el venv activo y startup.sh ya en ejecución:
 
     python -m agent.tests.livekit_smoketest --debtor 2 --wait 25
 """
@@ -52,7 +52,7 @@ async def main() -> int:
         r.raise_for_status()
         body = r.json()
     token, url = body["token"], body["url"]
-    print(f"[smoke] minted token, room url={url}")
+    print(f"[smoke] token generado, url de sala={url}")
 
     capture = Capture(started_at=time.perf_counter())
     room = rtc.Room()
@@ -69,35 +69,35 @@ async def main() -> int:
             "payload": payload,
         }
         capture.data_events.append(record)
-        print(f"[smoke] data t+{record['t_ms']}ms from={record['from']!r} {record['payload']}")
+        print(f"[smoke] dato t+{record['t_ms']}ms de={record['from']!r} {record['payload']}")
 
     @room.on("track_subscribed")
     def _on_track(track: rtc.Track, _pub, participant: rtc.RemoteParticipant) -> None:
         if track.kind == rtc.TrackKind.KIND_AUDIO:
             capture.audio_tracks += 1
             print(
-                f"[smoke] audio track #{capture.audio_tracks} from {participant.identity!r} "
+                f"[smoke] pista de audio #{capture.audio_tracks} de {participant.identity!r} "
                 f"(sid={track.sid}) at t+{capture.relative_ms()}ms"
             )
 
     @room.on("participant_connected")
     def _on_join(p: rtc.RemoteParticipant) -> None:
         capture.participants_seen.add(p.identity)
-        print(f"[smoke] participant joined: {p.identity!r} at t+{capture.relative_ms()}ms")
+        print(f"[smoke] participante unido: {p.identity!r} en t+{capture.relative_ms()}ms")
 
     await room.connect(url, token)
-    print(f"[smoke] connected as {room.local_participant.identity!r}; waiting {args.wait}s ...")
-    # Note: we do NOT publish a microphone — the agent should still greet first.
+    print(f"[smoke] conectado como {room.local_participant.identity!r}; esperando {args.wait}s ...")
+    # Nota: NO publicamos un micrófono — el agente igualmente debe saludar primero.
     await asyncio.sleep(args.wait)
     await room.disconnect()
 
     print(
-        f"\n[smoke] summary: data_events={len(capture.data_events)} "
+        f"\n[smoke] resumen: data_events={len(capture.data_events)} "
         f"audio_tracks_subscribed={capture.audio_tracks} "
         f"participants_seen={sorted(capture.participants_seen)}"
     )
     transcripts = [e for e in capture.data_events if e["payload"].get("type") == "transcript"]
-    print(f"[smoke] transcript events: {len(transcripts)}")
+    print(f"[smoke] eventos de transcripción: {len(transcripts)}")
     for ev in transcripts:
         print(f"  - role={ev['payload'].get('role')!r}: {ev['payload'].get('text')!r}")
 

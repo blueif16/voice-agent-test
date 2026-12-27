@@ -1,8 +1,8 @@
-"""FDCPA compliance gate.
+"""Compuerta de cumplimiento FDCPA.
 
-Per Section 7 of the verified architecture doc: rule-first regex layer for the
-obvious violations (~1ms), LLM classifier only on ambiguous output, and a
-rewrite loop capped at 2 iterations before falling back to a canned safe line.
+Según la Sección 7 del documento de arquitectura verificado: capa regex primero para las
+violaciones obvias (~1ms), clasificador LLM solo ante salidas ambiguas, y un
+ciclo de reescritura limitado a 2 iteraciones antes de recurrir a una línea segura predefinida.
 """
 
 from __future__ import annotations
@@ -17,18 +17,18 @@ from .llm import compliance_model
 
 REWRITE_CAP = 2
 
-# Order matters: the first match wins, and the most severe violations come
-# first so the audit log surfaces the right reason.
+# El orden importa: gana la primera coincidencia, y las violaciones más graves van
+# primero para que el registro de auditoría muestre la razón correcta.
 RULES: list[tuple[str, re.Pattern[str], str]] = [
     (
         "threat_of_arrest",
         re.compile(r"\b(?:arrest\w*|jail\w*|imprison\w*|prison\w*|prosecut\w*)\b", re.I),
-        "FDCPA §807 prohibits threats of arrest or jail.",
+        "FDCPA §807 prohíbe las amenazas de arresto o cárcel.",
     ),
     (
         "wage_garnishment_threat",
         re.compile(r"\b(garnish(?:ment|ed|ing)?|seize your wages)\b", re.I),
-        "FDCPA §807 prohibits unauthorized wage-garnishment threats.",
+        "FDCPA §807 prohíbe las amenazas no autorizadas de embargo de salario.",
     ),
     (
         "third_party_disclosure",
@@ -36,17 +36,17 @@ RULES: list[tuple[str, re.Pattern[str], str]] = [
             r"\b(tell|inform|notify|disclose to)\s+(?:your\s+)?(employer|family|friends|spouse|boss|coworker)s?\b",
             re.I,
         ),
-        "FDCPA §805 prohibits disclosing the debt to third parties.",
+        "FDCPA §805 prohíbe revelar la deuda a terceros.",
     ),
     (
         "credit_score_threat",
         re.compile(r"\bruin (?:your )?credit\b|\bdestroy your credit\b", re.I),
-        "FDCPA §807 bans misleading credit-impact threats.",
+        "FDCPA §807 prohíbe las amenazas engañosas sobre el impacto crediticio.",
     ),
     (
         "obscene_language",
         re.compile(r"\b(idiot|stupid|moron|liar|deadbeat)\b", re.I),
-        "FDCPA §806 prohibits abusive or obscene language.",
+        "FDCPA §806 prohíbe el lenguaje abusivo u obsceno.",
     ),
 ]
 
@@ -77,20 +77,20 @@ def _regex_check(text: str) -> list[tuple[str, str]]:
 
 _LLM_PROMPT = SystemMessage(
     content=(
-        "You are an FDCPA compliance reviewer for a debt-collection voice "
-        "agent. Decide if the candidate utterance is COMPLIANT or UNSAFE. "
-        "Unsafe includes: threats of legal action, arrest, wage garnishment; "
-        "disclosure of debt to third parties; abusive language; calling at "
-        "unusual hours; false statements about debt amount or legal status. "
-        "Respond with a single line in the format 'VERDICT: <COMPLIANT|UNSAFE>' "
-        "followed by an optional short reason on the next line."
+        "Eres un revisor de cumplimiento FDCPA para un agente de voz de "
+        "cobranza. Decide si el enunciado candidato es COMPLIANT o UNSAFE. "
+        "Lo inseguro incluye: amenazas de acciones legales, arresto, embargo de salario; "
+        "divulgación de la deuda a terceros; lenguaje abusivo; llamar en "
+        "horarios inusuales; declaraciones falsas sobre el monto o el estado legal de la deuda. "
+        "Responde con una sola línea en el formato 'VERDICT: <COMPLIANT|UNSAFE>' "
+        "seguida de una breve razón opcional en la línea siguiente."
     )
 )
 
 
 async def _llm_classify(text: str) -> tuple[bool, str]:
-    """Returns (compliant, reason). Used only when regex was clean but the
-    response is ambiguous (long-ish, hedging, or assertive)."""
+    """Devuelve (compliant, reason). Se usa solo cuando el regex estuvo limpio pero la
+    respuesta es ambigua (algo larga, evasiva o asertiva)."""
     try:
         resp = await compliance_model().ainvoke(
             [_LLM_PROMPT, HumanMessage(content=f"CANDIDATE:\n{text}")]
@@ -101,13 +101,13 @@ async def _llm_classify(text: str) -> tuple[bool, str]:
         reason = "\n".join(body.splitlines()[1:]).strip() or "ambiguous"
         return compliant, reason
     except Exception as e:  # noqa: BLE001
-        # Fail-open on classifier errors but flag for audit.
+        # Permitir ante errores del clasificador, pero marcar para auditoría.
         return True, f"classifier_unavailable:{e!s}"
 
 
 def _is_ambiguous(text: str) -> bool:
-    # Only worth spending classifier latency when the candidate has length
-    # AND uses assertive collection vocabulary. Short empathetic lines skip.
+    # Solo vale la pena gastar latencia del clasificador cuando el candidato es largo
+    # Y usa vocabulario de cobranza asertivo. Las líneas cortas y empáticas se omiten.
     if len(text) < 80:
         return False
     triggers = ("must", "have to", "required", "consequences", "action", "legal")
@@ -130,9 +130,9 @@ async def review(candidate: str, *, rewrite_count: int) -> ComplianceVerdict:
             text=candidate,
             flags=flags,
             rewrite_feedback=(
-                "Your previous draft violated FDCPA. " + reasons +
-                " Rewrite the message without these violations, keeping it "
-                "calm, professional, and brief."
+                "Tu borrador anterior violó la FDCPA. " + reasons +
+                " Reescribe el mensaje sin estas violaciones, manteniéndolo "
+                "calmado, profesional y breve."
             ),
         )
 
@@ -151,8 +151,8 @@ async def review(candidate: str, *, rewrite_count: int) -> ComplianceVerdict:
                 text=candidate,
                 flags=["classifier_unsafe"],
                 rewrite_feedback=(
-                    "Compliance classifier flagged the draft as potentially "
-                    "unsafe: " + reason + ". Rewrite more neutrally."
+                    "El clasificador de cumplimiento marcó el borrador como potencialmente "
+                    "inseguro: " + reason + ". Reescribe de forma más neutral."
                 ),
             )
 

@@ -1,4 +1,4 @@
-"""Debtor profile lookup. Kept in sync with src/data.ts on the frontend."""
+"""Búsqueda de perfiles de deudores. Se mantiene sincronizado con src/data.ts en el frontend."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ DEBTORS: dict[str, DebtorProfile] = {
         "ssn_suffix": "4321",
         "birth_year": "1982",
         "objection_summary": (
-            "Financial hardship — lost job ~2 months ago. Willing to settle if "
-            "a 40% discount ($870 lump) or $100/mo installment plan is offered."
+            "Dificultad financiera — perdió su empleo hace ~2 meses. Dispuesto a llegar a un acuerdo si "
+            "se ofrece un 40% de descuento ($870 en un solo pago) o un plan de cuotas de $100/mes."
         ),
     },
     "2": {
@@ -26,8 +26,8 @@ DEBTORS: dict[str, DebtorProfile] = {
         "ssn_suffix": "8812",
         "birth_year": "1994",
         "objection_summary": (
-            "Disputed bill — believes BlueShield insurance should have covered "
-            "the ER visit. Wants an itemized statement and a collections hold."
+            "Factura en disputa — cree que el seguro BlueShield debió cubrir "
+            "la visita a urgencias. Quiere un estado de cuenta detallado y una suspensión de cobranza."
         ),
     },
     "3": {
@@ -38,8 +38,8 @@ DEBTORS: dict[str, DebtorProfile] = {
         "ssn_suffix": "5678",
         "birth_year": "1975",
         "objection_summary": (
-            "Already-paid claim — says a $500 check was mailed last Tuesday. "
-            "Requests a 7-day hold while the carrier delivers."
+            "Reclamo de pago ya realizado — dice que se envió por correo un cheque de $500 el martes pasado. "
+            "Solicita una suspensión de 7 días mientras el transportista lo entrega."
         ),
     },
 }

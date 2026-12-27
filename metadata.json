@@ -1,6 +1,6 @@
 {
   "name": "Debt Collection Voice Agent Portal",
-  "description": "An interactive, real-time debt collection voice agent call simulator powered by the Gemini Live API, featuring speech-to-speech interaction, call flow visualization, objection handling dashboard, and regulatory compliance logs.",
+  "description": "Un simulador interactivo de llamadas de un agente de voz de cobranza en tiempo real, impulsado por la API Gemini Live, con interacción de voz a voz, visualización del flujo de la llamada, panel de manejo de objeciones y registros de cumplimiento normativo.",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

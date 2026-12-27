@@ -129,7 +129,7 @@ export default function ContactsDrawer({
               );
             })}
 
-            {/* Verification key for the currently-selected debtor */}
+            {/* Clave de verificación del deudor seleccionado actualmente */}
             <div className="glass-thin rounded-2xl px-4 py-3 mt-3">
               <div className="text-[9px] font-mono uppercase tracking-[0.22em] text-zinc-400 mb-2">
                 Verification key · {selected.name}

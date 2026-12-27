@@ -1,25 +1,25 @@
 # Apex Voice Agent (LiveKit + LangGraph + Gemini)
 
-Python worker that joins LiveKit rooms minted by `server.ts` and runs the
-debt-collection dialogue graph described in
+Worker de Python que se une a las salas de LiveKit generadas por `server.ts` y ejecuta el
+grafo de diálogo de cobranza descrito en
 `debt-collection-voice-agent-verified.md`.
 
-## Stack
+## Pila tecnológica
 
-| Layer | Component |
+| Capa | Componente |
 |---|---|
-| WebRTC + audio loop | LiveKit Agents (Python) with preemptive generation |
+| WebRTC + bucle de audio | LiveKit Agents (Python) con generación preventiva |
 | STT | Deepgram Nova-3 (`interim_results`, `endpointing_ms=25`, `no_delay`) |
 | VAD | Silero |
-| Turn-taking | VAD + Deepgram endpointing (no ONNX turn detector) |
-| Router LLM | Gemini 3.5 Flash w/ `with_structured_output(Route)`, `thinking_budget=0` |
-| Generator LLM | Gemini 3.5 Flash via `langchain-google-genai`, streamed via `get_stream_writer()` |
-| Dialogue logic | LangGraph (`route → generate → audit`) + `MemorySaver` (`thread_id = room.name`) |
-| Compliance | Rule-first regex layer (`compliance.py`) post-hoc audit |
-| TTS | Gemini 3.1 Flash TTS via Vertex AI Express Mode, voice="Kore" |
-| TTS adapter | `ParallelSentenceStreamAdapter` overlaps sentence-level synthesis |
+| Toma de turnos | VAD + endpointing de Deepgram (sin detector de turnos ONNX) |
+| LLM del router | Gemini 3.5 Flash con `with_structured_output(Route)`, `thinking_budget=0` |
+| LLM generador | Gemini 3.5 Flash vía `langchain-google-genai`, transmitido con `get_stream_writer()` |
+| Lógica de diálogo | LangGraph (`route → generate → audit`) + `MemorySaver` (`thread_id = room.name`) |
+| Cumplimiento | Capa regex basada en reglas (`compliance.py`) con auditoría posterior |
+| TTS | Gemini 3.1 Flash TTS vía Vertex AI Express Mode, voz="Kore" |
+| Adaptador TTS | `ParallelSentenceStreamAdapter` solapa la síntesis a nivel de oración |
 
-## Setup
+## Configuración
 
 ```bash
 cd agent
@@ -27,33 +27,33 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Required environment (set in repo-root `.env`):
+Entorno requerido (definir en el `.env` de la raíz del repo):
 
 ```
 LIVEKIT_URL=wss://<your-project>.livekit.cloud
 LIVEKIT_API_KEY=...
 LIVEKIT_API_SECRET=...
 DEEPGRAM_API_KEY=...
-GOOGLE_API_KEY=...           # Gemini API key for router + generator (langchain-google-genai)
-VERTEX_API_KEY=AQ...         # Vertex AI Express Mode key for Gemini 3.1 Flash TTS (required)
-GEMINI_MODEL=gemini-3.5-flash          # optional override
-GEMINI_ROUTER_MODEL=gemini-3.5-flash   # optional override (defaults to GEMINI_MODEL)
-GEMINI_TTS_MODEL=gemini-3.1-flash-tts-preview  # optional override
-GEMINI_TTS_VOICE=Kore                  # optional override
+GOOGLE_API_KEY=...           # Clave de API de Gemini para router + generador (langchain-google-genai)
+VERTEX_API_KEY=AQ...         # Clave de Vertex AI Express Mode para Gemini 3.1 Flash TTS (requerida)
+GEMINI_MODEL=gemini-3.5-flash          # anulación opcional
+GEMINI_ROUTER_MODEL=gemini-3.5-flash   # anulación opcional (por defecto GEMINI_MODEL)
+GEMINI_TTS_MODEL=gemini-3.1-flash-tts-preview  # anulación opcional
+GEMINI_TTS_VOICE=Kore                  # anulación opcional
 ```
 
-## Run
+## Ejecución
 
-From the repo root:
+Desde la raíz del repo:
 
 ```bash
 python -m agent.main dev
 ```
 
-The worker connects to your LiveKit project and auto-dispatches into rooms
-the Node server creates. Room metadata carries `{"debtorId": "1"|"2"|"3"}`
-which the entrypoint reads to seed `CallState.debtor`. After each assistant
-turn the worker reads the LangGraph checkpointer and publishes a `signals`
-data frame (stage, identity_verified, verify_attempts, emotion, objection,
-cease_requested, must_handoff) so the frontend mirrors graph state without
-scanning transcripts.
+El worker se conecta a tu proyecto de LiveKit y se despacha automáticamente a las salas
+que crea el servidor Node. Los metadatos de la sala llevan `{"debtorId": "1"|"2"|"3"}`,
+que el punto de entrada lee para inicializar `CallState.debtor`. Tras cada
+turno del asistente, el worker lee el checkpointer de LangGraph y publica un
+marco de datos `signals` (stage, identity_verified, verify_attempts, emotion, objection,
+cease_requested, must_handoff) para que el frontend refleje el estado del grafo sin
+escanear transcripciones.

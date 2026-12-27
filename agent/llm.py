@@ -1,9 +1,9 @@
-"""Gemini 3.5 Flash factory.
+"""Fábrica de Gemini 3.5 Flash.
 
-Gemini 3.5 Flash (`gemini-3.5-flash`, released 2026-05-19) is the speak-node
-model. The Gemini 3 family requires `temperature=1.0` per Google guidance —
-langchain-google-genai sets that default automatically, but we pin it here so
-the contract is explicit.
+Gemini 3.5 Flash (`gemini-3.5-flash`, lanzado el 2026-05-19) es el modelo del
+nodo speak. La familia Gemini 3 requiere `temperature=1.0` según la guía de Google —
+langchain-google-genai establece ese valor por defecto automáticamente, pero lo fijamos aquí
+para que el contrato sea explícito.
 """
 
 from __future__ import annotations
@@ -15,21 +15,21 @@ from langchain_core.runnables import Runnable
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 
-# `gemini-3.5-flash` is GA on both Vertex AI and the Gemini API.
+# `gemini-3.5-flash` está disponible de forma general en Vertex AI y en la API de Gemini.
 DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 
 
 @lru_cache(maxsize=1)
 def chat_model() -> ChatGoogleGenerativeAI:
-    # Streaming is enabled so the `generate` node can iterate `astream()` and
-    # forward each token to the LiveKit pipe in real time (see agent/nodes.py
-    # and agent/main.py). The previous double-emit issue is avoided by
-    # running the graph in `stream_mode="custom"`: only payloads explicitly
-    # written via `get_stream_writer()` reach the LLMAdapter, so on_llm_*
-    # callback events never leak into TTS.
+    # El streaming está habilitado para que el nodo `generate` pueda iterar `astream()` y
+    # reenviar cada token al pipe de LiveKit en tiempo real (ver agent/nodes.py
+    # y agent/main.py). El problema anterior de doble emisión se evita
+    # ejecutando el grafo en `stream_mode="custom"`: solo los payloads escritos
+    # explícitamente vía `get_stream_writer()` llegan al LLMAdapter, así que los eventos
+    # de callback on_llm_* nunca se filtran al TTS.
     #
-    # `thinking_budget=0` disables Gemini 3.x extended-reasoning so the model
-    # returns the answer directly instead of streaming a draft + final pass.
+    # `thinking_budget=0` desactiva el razonamiento extendido de Gemini 3.x para que el modelo
+    # devuelva la respuesta directamente en lugar de transmitir un borrador + pasada final.
     return ChatGoogleGenerativeAI(
         model=DEFAULT_MODEL,
         temperature=1.0,
@@ -40,9 +40,9 @@ def chat_model() -> ChatGoogleGenerativeAI:
 
 @lru_cache(maxsize=1)
 def compliance_model() -> Runnable:
-    # Same model, used by the audit node. With stream_mode="custom" its
-    # tokens cannot reach TTS (only `get_stream_writer` payloads do), so the
-    # historical "nostream" tag is no longer needed.
+    # Mismo modelo, usado por el nodo de auditoría. Con stream_mode="custom" sus
+    # tokens no pueden llegar al TTS (solo lo hacen los payloads de `get_stream_writer`), así que la
+    # etiqueta histórica "nostream" ya no es necesaria.
     return ChatGoogleGenerativeAI(
         model=DEFAULT_MODEL,
         temperature=1.0,

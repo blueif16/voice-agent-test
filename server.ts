@@ -12,11 +12,11 @@ const app = express();
 
 app.use(express.json());
 
-// In-memory compliance ledger (kept; the Python agent will POST to it).
+// Registro de cumplimiento en memoria (se conserva; el agente de Python le hará POST).
 const complianceLogs: any[] = [];
 
-// Mirror of agent/debtors.py so the Node side can attach metadata to the
-// LiveKit room. The Python agent worker reads `debtorId` out of it to seed
+// Espejo de agent/debtors.py para que el lado de Node pueda adjuntar metadatos a la
+// sala de LiveKit. El worker del agente de Python lee `debtorId` de ahí para inicializar
 // CallState.debtor.
 const DEBTOR_PROFILES: Record<string, {
   name: string;
@@ -34,7 +34,7 @@ const LIVEKIT_URL = process.env.LIVEKIT_URL || '';
 const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || '';
 const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || '';
 
-// LiveKit RoomServiceClient needs the HTTP variant of the LiveKit URL.
+// RoomServiceClient de LiveKit necesita la variante HTTP de la URL de LiveKit.
 const livekitHttpUrl = LIVEKIT_URL.replace(/^ws/, 'http');
 const roomService = LIVEKIT_URL && LIVEKIT_API_KEY && LIVEKIT_API_SECRET
   ? new RoomServiceClient(livekitHttpUrl, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
@@ -44,7 +44,7 @@ function liveKitConfigured(): boolean {
   return !!(LIVEKIT_URL && LIVEKIT_API_KEY && LIVEKIT_API_SECRET);
 }
 
-// ----- API: server status ---------------------------------------------------
+// ----- API: estado del servidor ---------------------------------------------------
 
 app.get('/api/agent-status', (_req: Request, res: Response) => {
   res.json({
@@ -56,27 +56,27 @@ app.get('/api/agent-status', (_req: Request, res: Response) => {
   });
 });
 
-// ----- API: LiveKit token + room metadata ----------------------------------
+// ----- API: token de LiveKit + metadatos de la sala ----------------------------------
 
 app.post('/api/livekit/token', async (req: Request, res: Response) => {
   if (!liveKitConfigured() || !roomService) {
     return res.status(500).json({
-      error: 'LiveKit is not configured. Set LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.',
+      error: 'LiveKit no está configurado. Define LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.',
     });
   }
 
   const debtorId = String((req.body?.debtorId as string) || '1');
   const profile = DEBTOR_PROFILES[debtorId];
   if (!profile) {
-    return res.status(400).json({ error: `Unknown debtorId: ${debtorId}` });
+    return res.status(400).json({ error: `debtorId desconocido: ${debtorId}` });
   }
 
   const stamp = Date.now().toString(36);
   const roomName = `apex-${debtorId}-${stamp}`;
   const identity = `debtor-${debtorId}-${stamp}`;
 
-  // Create the room up-front so we can attach metadata. The agent worker
-  // reads ctx.room.metadata to seed CallState.debtor.
+  // Crea la sala de antemano para poder adjuntar metadatos. El worker del agente
+  // lee ctx.room.metadata para inicializar CallState.debtor.
   const metadata = JSON.stringify({ debtorId, ...profile });
   try {
     await roomService.createRoom({
@@ -86,10 +86,10 @@ app.post('/api/livekit/token', async (req: Request, res: Response) => {
       maxParticipants: 4,
     });
   } catch (err: any) {
-    // createRoom is idempotent in practice; surface anything other than the
-    // "already exists" case.
+    // createRoom es idempotente en la práctica; se reporta cualquier caso distinto de
+    // "already exists".
     if (!String(err?.message || '').toLowerCase().includes('already exists')) {
-      return res.status(500).json({ error: `Failed to create room: ${err.message}` });
+      return res.status(500).json({ error: `No se pudo crear la sala: ${err.message}` });
     }
   }
 
@@ -105,11 +105,11 @@ app.post('/api/livekit/token', async (req: Request, res: Response) => {
     const token = await at.toJwt();
     return res.json({ token, url: LIVEKIT_URL, room: roomName, identity });
   } catch (err: any) {
-    return res.status(500).json({ error: `Failed to mint token: ${err.message}` });
+    return res.status(500).json({ error: `No se pudo generar el token: ${err.message}` });
   }
 });
 
-// ----- API: compliance audit log -------------------------------------------
+// ----- API: registro de auditoría de cumplimiento -------------------------------------------
 
 app.post('/api/compliance/logs', (req: Request, res: Response) => {
   try {
@@ -119,7 +119,7 @@ app.post('/api/compliance/logs', (req: Request, res: Response) => {
       complianceLogs.unshift({ id, timestamp: new Date().toLocaleTimeString(), ...log });
       return res.status(201).json({ status: 'ok', id });
     }
-    return res.status(400).json({ error: 'Log payload missing' });
+    return res.status(400).json({ error: 'Falta el contenido del log' });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
@@ -129,7 +129,7 @@ app.get('/api/compliance/logs', (_req: Request, res: Response) => {
   res.json(complianceLogs);
 });
 
-// ----- Vite + static serving -----------------------------------------------
+// ----- Vite + servicio de archivos estáticos -----------------------------------------------
 
 async function startServer() {
   const server = http.createServer(app);
@@ -149,9 +149,9 @@ async function startServer() {
   }
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Apex portal listening on http://0.0.0.0:${PORT}`);
+    console.log(`Portal Apex escuchando en http://0.0.0.0:${PORT}`);
     if (!liveKitConfigured()) {
-      console.warn('LiveKit credentials missing — /api/livekit/token will return 500 until LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET are set in .env');
+      console.warn('Faltan las credenciales de LiveKit — /api/livekit/token devolverá 500 hasta que LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET se definan en .env');
     }
   });
 }
